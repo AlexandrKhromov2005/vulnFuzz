@@ -1166,7 +1166,7 @@ pub struct MappingRecord {
 }
 
 impl MappingRecord {
-    fn validate_contents(&self) -> ContractResult<()> {
+    pub(crate) fn validate_contents(&self) -> ContractResult<()> {
         checked_range(self.guest_start, self.guest_end, "guest mapping")?;
         if self.process.pid == 0
             || self.source.is_empty()

@@ -145,11 +145,6 @@ impl QemuAgent {
     ) -> QemuAgentResult<ActionOutput> {
         match action {
             WireAction::Checkpoint { action_id, label } => {
-                if label.is_empty() || label.len() > 128 || label.as_bytes().contains(&0) {
-                    return Err(QemuAgentError::InvalidConfiguration(
-                        "checkpoint label is empty, too long, or contains NUL".to_owned(),
-                    ));
-                }
                 self.save_checkpoint(label)?;
                 Ok(ActionOutput::Checkpoint {
                     action_id: action_id.clone(),
@@ -166,13 +161,38 @@ impl QemuAgent {
     }
 
     fn save_checkpoint(&mut self, label: &str) -> QemuAgentResult<()> {
+        self.run_snapshot_job("snapshot-save", label)
+    }
+
+    pub fn restore_checkpoint(&mut self, label: &str) -> QemuAgentResult<()> {
+        self.run_snapshot_job("snapshot-load", label)
+    }
+
+    pub fn quit(&mut self) -> QemuAgentResult<()> {
+        self.qmp.execute("quit", Value::Null).map(drop)
+    }
+
+    pub fn pause(&mut self) -> QemuAgentResult<()> {
+        self.qmp.execute("stop", Value::Null).map(drop)
+    }
+
+    pub fn resume(&mut self) -> QemuAgentResult<()> {
+        self.qmp.execute("cont", Value::Null).map(drop)
+    }
+
+    fn run_snapshot_job(&mut self, command: &'static str, label: &str) -> QemuAgentResult<()> {
+        if label.is_empty() || label.len() > 128 || label.as_bytes().contains(&0) {
+            return Err(QemuAgentError::InvalidConfiguration(
+                "checkpoint label is empty, too long, or contains NUL".to_owned(),
+            ));
+        }
         let job_id = format!("vf-checkpoint-{}", self.next_job_id);
         self.next_job_id = self
             .next_job_id
             .checked_add(1)
             .ok_or(QemuAgentError::InvalidResponse("snapshot job ID exhausted"))?;
         self.qmp.execute(
-            "snapshot-save",
+            command,
             json!({
                 "job-id": job_id,
                 "tag": label,
@@ -221,7 +241,7 @@ impl QemuAgent {
                 }
             }
             if Instant::now() >= deadline {
-                return Err(QemuAgentError::Timeout("snapshot-save"));
+                return Err(QemuAgentError::Timeout(command));
             }
             thread::sleep(Duration::from_millis(10));
         }

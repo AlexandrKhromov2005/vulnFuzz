@@ -15,6 +15,11 @@
 //! ```
 
 pub mod agent;
+pub mod backend;
+pub mod coverage;
 pub mod disasm;
+pub mod episode;
 pub mod loader;
+pub mod mapping;
 pub mod model;
+pub mod runner;
