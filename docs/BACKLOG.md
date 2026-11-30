@@ -1,6 +1,6 @@
 # Backlog blackbox MVP vulnFuzz
 
-Актуализировано: **19.11.2026**. Эта редакция соответствует полносистемной архитектуре из [ROADMAP.md](../ROADMAP.md) и контрактам v2 из [CONTRACTS.md](CONTRACTS.md). Прежние карточки одиночного ELF/stdin MVP заменены; история сохранена в Git.
+Актуализировано: **30.11.2026**. Эта редакция соответствует полносистемной архитектуре из [ROADMAP.md](../ROADMAP.md) и контрактам v2 из [CONTRACTS.md](CONTRACTS.md). Прежние карточки одиночного ELF/stdin MVP заменены; история сохранена в Git.
 
 Приоритеты: **P0** — блокирует первый достоверный сквозной запуск; **P1** — обязательно для MVP; **P2** — после MVP. Размер: **S** — локальный результат, **M** — несколько файлов и интеграционная проверка, **L** — перед реализацией разделить на отдельные PR.
 
@@ -58,8 +58,9 @@
 <a id="vf-04"></a>
 ## VF-04 — Создать VM/ELF фикстуры и независимые оракулы
 
+- **Статус:** реализация и автоматические host/VM-проверки готовы; полная приёмка не закрыта до ревью A+B+D и независимого replay. Восемь фикстур собираются как stripped non-PIE/PIE/sectionless, symbol-оракулы сохраняются отдельно, две сборки побайтово совпали. Все 24 сочетания варианта и поведения прошли независимый Python-оракул; повреждённый бинарь отклоняется. 29.11.2026 initramfs-проверка и оба сквозных теста VF-03/VF-04 прошли на pinned QEMU 9.2.1 с Linux 6.14.0-37-generic, включая неизменность исходных образов. См. [FIXTURES.md](FIXTURES.md).
 - **Результат:** `branches`, `trigger`, `time_bomb`, `env_file`, `stateful`, `benign_uncovered`, `crash_hang`, `mapping`, генератор образов и оракулы.
-- **Файлы:** `tests/fixtures/`, `tests/vm/`, `tests/oracles/`, `scripts/build-fixtures.sh`.
+- **Файлы:** `tests/fixtures/`, `tests/oracles/`, `tests/build_fixtures.rs`, `tests/agent_qemu.rs`, `scripts/build-fixtures.sh`, `scripts/test-fixtures-vm.sh`.
 - **Зависимости:** VF-01, VF-02, VF-03. **P0, L, A+B+D.**
 - **Приёмка:** stripped PIE/non-PIE/sectionless ELF, контрольные блоки до strip, известные эффекты и stateful/time triggers. Есть отрицательные обычные редкие ветки. Образ собирается воспроизводимо; оракул не передаётся vulnFuzz.
 - **Проверка:** readelf/objdump, SHA образов/QEMU/agent, поведение без фаззера, независимый replay оракула.
@@ -67,8 +68,9 @@
 <a id="vf-05"></a>
 ## VF-05 — Собрать один детерминированный VM episode
 
+- **Статус:** реализация и автоматические проверки готовы; остаются ревью B и 100 полных VM restore/teardown циклов. Runner различает исходы цели/agent/backend, лимиты и отмену. `QemuSystemVm` создаёт CoW-overlay, запускает изолированный QEMU, ждёт agent, экспортирует согласованный snapshot и выполняет QMP quit с kill/reap fallback. Внешний internal snapshot загружается из частной копии snapshot-bearing qcow2, поскольку snapshots не наследуются через backing file. 29.11.2026 двухпроцессный VM-тест подтвердил restore и сквозной `run_episode`; 100 unit-циклов проверили принудительный teardown, но не заменяют 100 полных VM-циклов. `advance_clock`, StateNode/replay и coverage относятся к VF-08/VF-06.
 - **Результат:** restore snapshot → agent spawn → действия → timeout/cancel → checkpoint → сохранение результата.
-- **Файлы:** `src/backend/qemu_system.rs`, `src/runner.rs`, `src/episode.rs`, `tests/episode.rs`.
+- **Файлы:** `src/backend/qemu_system.rs`, `src/backend/qemu_system/vm.rs`, `src/runner.rs`, `src/episode.rs`, `tests/episode.rs`, `tests/agent_qemu.rs`.
 - **Зависимости:** VF-01–04. **P0, M, B.**
 - **Приёмка:** различаются исходы цели/agent/QEMU/VM; эпизоды и запуски цели учитываются раздельно; stdout/stderr ограничены; после ошибки не остаются QEMU/процессы/CoW-ресурсы.
 - **Проверка:** exit/signal/timeout/cancel/agent failure/QEMU failure, 100 restore/teardown циклов без утечек.
@@ -76,8 +78,9 @@
 <a id="vf-06"></a>
 ## VF-06 — Сопоставить system coverage с процессом и ELF
 
+- **Статус:** реализованы `MappingTracker`, execution-only QEMU plugin, строгий binary ABI/parser и нормализация `CoverageSnapshot`. Учитываются SHA/BinaryId, executable PT_LOAD, bias, CR3/generation, PID start generation, remap/exec/unload, instruction bytes, overflow и missing footer/partial. Transient register/memory errors не останавливают последующий сбор. Тринадцать host-тестов покрывают PIE/ASLR, non-PIE, PID reuse, malformed ABI и invalid coverage. 30.11.2026 pinned-QEMU тесты подтвердили два пути `branches`, CR3-привязку по execution bytes, разные MappingId/CR3 до и после exec, исключение выгруженной библиотеки и положительные execution records как partial после SIGKILL QEMU без footer. Timeout цели завершается SIGKILL через agent. Отдельный VM-тест с `pid_max=476` форсирует wrap: PID 309 повторно выделен через 13 последующих запусков, start generation и MappingId различаются; при `coverage_io` отсутствие уникальной привязки корректно отклоняется без эвристик. Два прогона загрузки VM, двух путей и teardown дали 19,744/19,967 с без plugin и 87,581/85,547 с plugin (≈4,28–4,44×); это не полноценный статистический benchmark. Полная карточка не закрыта: остаются ревью B+A, серия замеров и устойчивая positive execution-byte привязка обоих процессов при повторном PID. Тесты допускают partial с явным `coverage_io`, поэтому успешный прогон не доказывает complete stream или наличие PC каждого mapping.
 - **Результат:** QEMU plugin, MappingId, нормализация PC и CoverageSnapshot для исследуемого процесса.
-- **Файлы:** `qemu/plugins/coverage.c`, `src/mapping.rs`, `src/coverage.rs`, `tests/system_coverage.rs`; вспомогательно `src/loader.rs`.
+- **Файлы:** `qemu/plugins/coverage.c`, `scripts/build-coverage-plugin.sh`, `src/mapping.rs`, `src/coverage.rs`, `tests/system_coverage.rs`, `tests/agent_qemu.rs`; вспомогательно `src/loader.rs`.
 - **Зависимости:** VF-02–05. **P0, L, B+A.**
 - **Приёмка:** execution, а не translation; учитываются address space, bias и mapping generation; PID reuse не смешивает покрытие. Библиотеки/ядро out_of_scope. KILL даёт partial, malformed/foreign mapping invalid.
 - **Проверка:** oracle двух путей, PIE/ASLR, exec/unload/PID reuse, дырки диапазонов, timeout/KILL и повреждённый snapshot.
