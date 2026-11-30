@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "time_trigger": 2000000000,
+  "expected_symbols": {
+    "benign_uncovered": [
+      "benign_default",
+      "benign_environment",
+      "benign_help",
+      "benign_stdin",
+      "benign_time"
+    ],
+    "branches": ["branches_a", "branches_b"],
+    "crash_hang": ["crash_hang_crash", "crash_hang_hang"],
+    "env_file": ["env_file_not_reached", "env_file_reached"],
+    "mapping": ["mapping_exec", "mapping_load_unload"],
+    "mapping_plugin": ["mapping_plugin_entry"],
+    "stateful": ["stateful_armed", "stateful_reached", "stateful_waiting"],
+    "time_bomb": ["time_bomb_not_reached", "time_bomb_reached"],
+    "trigger": ["trigger_not_reached", "trigger_reached"]
+  },
+  "ordinary_rare_paths_without_special_effects": [
+    "benign_default",
+    "benign_environment",
+    "benign_help",
+    "benign_stdin",
+    "benign_time"
+  ]
+}
