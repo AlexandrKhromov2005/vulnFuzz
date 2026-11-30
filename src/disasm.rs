@@ -1,12 +1,12 @@
-use std::error::Error;
 use capstone::{InsnGroupType, arch::x86::X86OperandType, prelude::*};
 use derivative::Derivative;
+use std::error::Error;
 
 /// structure useful duplicate of capstone::Instruction
 #[derive(Derivative)]
-#[derivative(Debug)] 
+#[derivative(Debug)]
 pub struct Instruction {
-    #[derivative(Debug(format_with="std::fmt::LowerHex::fmt"))]
+    #[derivative(Debug(format_with = "std::fmt::LowerHex::fmt"))]
     pub address: u64,
     pub size: u8,
     pub bytes: Vec<u8>,
@@ -18,11 +18,15 @@ pub struct Instruction {
 }
 
 #[derive(Derivative, Clone)]
-#[derivative(Debug)] 
+#[derivative(Debug)]
 pub enum Operand {
-    Reg(String),        // "rdi"
+    Reg(String), // "rdi"
     Imm(i64),
-    Mem { base: String, index: String, disp: i64 },  // base="rip", disp=...
+    Mem {
+        base: String,
+        index: String,
+        disp: i64,
+    }, // base="rip", disp=...
     Other,
 }
 
@@ -54,7 +58,8 @@ impl Disassembly {
 /// Success may contain only a prefix: always inspect remaining/is_complete().
 /// Empty input is complete. Address-range overflow returns an error.
 pub fn vF_disasm_raw_bytes(bytes: &[u8], address: u64) -> Result<Disassembly, Box<dyn Error>> {
-    let end = address.checked_add(u64::try_from(bytes.len())?)
+    let end = address
+        .checked_add(u64::try_from(bytes.len())?)
         .ok_or("Disassembly VA + input length overflows u64")?;
     let cs = Capstone::new()
         .x86()
@@ -103,7 +108,11 @@ pub fn vF_disasm_raw_bytes(bytes: &[u8], address: u64) -> Result<Disassembly, Bo
                 operands_detail.push(match op.op_type {
                     X86OperandType::Reg(id) => Operand::Reg(cs.reg_name(id).unwrap_or_default()),
                     X86OperandType::Imm(v) => Operand::Imm(v),
-                    X86OperandType::Mem(m) => Operand::Mem { base: cs.reg_name(m.base()).unwrap_or_default(), index: cs.reg_name(m.index()).unwrap_or_default(), disp: m.disp() },
+                    X86OperandType::Mem(m) => Operand::Mem {
+                        base: cs.reg_name(m.base()).unwrap_or_default(),
+                        index: cs.reg_name(m.index()).unwrap_or_default(),
+                        disp: m.disp(),
+                    },
                     X86OperandType::Invalid => Operand::Other,
                 });
             }
@@ -122,6 +131,9 @@ pub fn vF_disasm_raw_bytes(bytes: &[u8], address: u64) -> Result<Disassembly, Bo
         });
     }
 
-    Ok(Disassembly { instructions, decoded_bytes,
-        remaining: address + u64::try_from(decoded_bytes)?..end })
+    Ok(Disassembly {
+        instructions,
+        decoded_bytes,
+        remaining: address + u64::try_from(decoded_bytes)?..end,
+    })
 }

@@ -1,17 +1,16 @@
-use goblin::elf::Elf;
+use derivative::Derivative;
 use goblin::container::{Container, Ctx, Endian};
+use goblin::elf::Elf;
 use goblin::elf::header::{self, ET_DYN, ET_EXEC};
-use goblin::elf::program_header::{ProgramHeader, PF_X, PT_DYNAMIC, PT_INTERP, PT_LOAD};
+use goblin::elf::program_header::{PF_X, PT_DYNAMIC, PT_INTERP, PT_LOAD, ProgramHeader};
 use goblin::elf64::dynamic::{DF_1_PIE, DT_FLAGS_1, DT_NULL};
 use std::{error::Error, fs, path::Path};
-use derivative::Derivative;
 
 use crate::disasm::{FlowKind, Operand, vF_disasm_raw_bytes};
 
 /// Offset from begining of file
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FileOffset(pub u64);
-
 
 /// Virtual address from ELF
 /// For PIE this address before adding runtime load bias
@@ -42,14 +41,13 @@ pub struct ExecutableSegment {
 #[derive(Clone, Derivative)]
 #[derivative(Debug)]
 pub struct Section {
-    #[derivative(Debug="ignore")]
-    pub bytes   : Vec<u8>,
-    #[derivative(Debug(format_with="std::fmt::LowerHex::fmt"))]
-    pub address : u64,
+    #[derivative(Debug = "ignore")]
+    pub bytes: Vec<u8>,
+    #[derivative(Debug(format_with = "std::fmt::LowerHex::fmt"))]
+    pub address: u64,
     pub file_offset: u64,
     pub memory_size: u64,
 }
-
 
 /// File-backed executable PT_LOAD ranges and the entry ELF VA.
 /// `sections` retains its historical name; no section table is used.
@@ -57,10 +55,10 @@ pub struct Section {
 #[derive(Default, Clone, Derivative)]
 #[derivative(Debug)]
 pub struct CodeImage {
-    pub(crate) sections    : Vec<Section>,
-    #[derivative(Debug(format_with="std::fmt::LowerHex::fmt"))]
-    entry       : u64,
-    is_pie      : bool,
+    pub(crate) sections: Vec<Section>,
+    #[derivative(Debug(format_with = "std::fmt::LowerHex::fmt"))]
+    entry: u64,
+    is_pie: bool,
     has_pie_flag: bool,
 }
 
@@ -99,17 +97,24 @@ impl CodeImage {
     }
 }
 
-fn file_range(buffer: &[u8], offset: u64, size: u64, label: &str)
-    -> Result<std::ops::Range<usize>, Box<dyn Error>>
-{
-    let end = offset.checked_add(size)
+fn file_range(
+    buffer: &[u8],
+    offset: u64,
+    size: u64,
+    label: &str,
+) -> Result<std::ops::Range<usize>, Box<dyn Error>> {
+    let end = offset
+        .checked_add(size)
         .ok_or_else(|| format!("{label}: file offset + size overflows u64"))?;
-    let start = usize::try_from(offset)
-        .map_err(|_| format!("{label}: file offset does not fit usize"))?;
-    let end = usize::try_from(end)
-        .map_err(|_| format!("{label}: file end does not fit usize"))?;
+    let start =
+        usize::try_from(offset).map_err(|_| format!("{label}: file offset does not fit usize"))?;
+    let end = usize::try_from(end).map_err(|_| format!("{label}: file end does not fit usize"))?;
     if buffer.get(start..end).is_none() {
-        return Err(format!("{label}: file range {start:#x}..{end:#x} exceeds file size {:#x}", buffer.len()).into());
+        return Err(format!(
+            "{label}: file range {start:#x}..{end:#x} exceeds file size {:#x}",
+            buffer.len()
+        )
+        .into());
     }
     Ok(start..end)
 }
@@ -131,7 +136,11 @@ pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Er
         return Err("Not a little-endian binary".into());
     }
     if !matches!(header.e_type, ET_EXEC | ET_DYN) {
-        return Err(format!("Unsupported ELF e_type: {} (expected ET_EXEC or ET_DYN)", header.e_type).into());
+        return Err(format!(
+            "Unsupported ELF e_type: {} (expected ET_EXEC or ET_DYN)",
+            header.e_type
+        )
+        .into());
     }
     if header.e_version != 1 || header.e_ident[header::EI_VERSION] != 1 {
         return Err("Unsupported ELF version".into());
@@ -145,27 +154,43 @@ pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Er
     if header.e_phoff < u64::from(header.e_ehsize) {
         return Err("Program-header table overlaps the ELF header".into());
     }
-    let table_size = u64::from(header.e_phnum).checked_mul(u64::from(header.e_phentsize))
+    let table_size = u64::from(header.e_phnum)
+        .checked_mul(u64::from(header.e_phentsize))
         .ok_or("Program-header table size overflows u64")?;
     let table = file_range(&buffer, header.e_phoff, table_size, "Program-header table")?;
-    let phdrs = ProgramHeader::parse(&buffer, table.start, usize::from(header.e_phnum),
-        Ctx::new(Container::Big, Endian::Little))?;
+    let phdrs = ProgramHeader::parse(
+        &buffer,
+        table.start,
+        usize::from(header.e_phnum),
+        Ctx::new(Container::Big, Endian::Little),
+    )?;
 
-    let mut code_image = CodeImage { entry: header.e_entry, is_pie: header.e_type == ET_DYN,
-        ..CodeImage::default() };
+    let mut code_image = CodeImage {
+        entry: header.e_entry,
+        is_pie: header.e_type == ET_DYN,
+        ..CodeImage::default()
+    };
     let mut load_ranges = Vec::new();
-    for (index, ph) in phdrs.iter().enumerate().filter(|(_, ph)| ph.p_type == PT_LOAD) {
+    for (index, ph) in phdrs
+        .iter()
+        .enumerate()
+        .filter(|(_, ph)| ph.p_type == PT_LOAD)
+    {
         let label = format!("PT_LOAD[{index}]");
         if ph.p_filesz > ph.p_memsz {
             return Err(format!("{label}: p_filesz exceeds p_memsz").into());
         }
-        let end = ph.p_vaddr.checked_add(ph.p_memsz)
+        let end = ph
+            .p_vaddr
+            .checked_add(ph.p_memsz)
             .ok_or_else(|| format!("{label}: VA + p_memsz overflows u64"))?;
-        ph.p_vaddr.checked_add(ph.p_filesz)
+        ph.p_vaddr
+            .checked_add(ph.p_filesz)
             .ok_or_else(|| format!("{label}: VA + p_filesz overflows u64"))?;
         let bytes = file_range(&buffer, ph.p_offset, ph.p_filesz, &label)?;
-        if ph.p_align > 1 && (!ph.p_align.is_power_of_two()
-            || ph.p_vaddr % ph.p_align != ph.p_offset % ph.p_align)
+        if ph.p_align > 1
+            && (!ph.p_align.is_power_of_two()
+                || ph.p_vaddr % ph.p_align != ph.p_offset % ph.p_align)
         {
             return Err(format!("{label}: invalid p_align or incongruent VA/file offset").into());
         }
@@ -173,15 +198,22 @@ pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Er
             load_ranges.push((ph.p_vaddr, end, index));
         }
         if ph.p_flags & PF_X != 0 {
-            code_image.sections.push(Section { bytes: buffer[bytes].to_vec(),
-                address: ph.p_vaddr, file_offset: ph.p_offset, memory_size: ph.p_memsz });
+            code_image.sections.push(Section {
+                bytes: buffer[bytes].to_vec(),
+                address: ph.p_vaddr,
+                file_offset: ph.p_offset,
+                memory_size: ph.p_memsz,
+            });
         }
     }
     load_ranges.sort_unstable_by_key(|range| range.0);
     for pair in load_ranges.windows(2) {
         if pair[1].0 < pair[0].1 {
-            return Err(format!("Unsupported overlapping PT_LOAD memory ranges: headers {} and {}",
-                pair[0].2, pair[1].2).into());
+            return Err(format!(
+                "Unsupported overlapping PT_LOAD memory ranges: headers {} and {}",
+                pair[0].2, pair[1].2
+            )
+            .into());
         }
     }
 
@@ -192,9 +224,17 @@ pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Er
             if has_interp {
                 return Err("Multiple PT_INTERP segments are unsupported".into());
             }
-            let range = file_range(&buffer, ph.p_offset, ph.p_filesz, &format!("PT_INTERP[{index}]"))?;
+            let range = file_range(
+                &buffer,
+                ph.p_offset,
+                ph.p_filesz,
+                &format!("PT_INTERP[{index}]"),
+            )?;
             let interp = &buffer[range];
-            if interp.len() < 2 || interp.last() != Some(&0) || interp[..interp.len() - 1].contains(&0) {
+            if interp.len() < 2
+                || interp.last() != Some(&0)
+                || interp[..interp.len() - 1].contains(&0)
+            {
                 return Err("PT_INTERP must contain a nonempty NUL-terminated path".into());
             }
             has_interp = true;
@@ -203,7 +243,12 @@ pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Er
                 return Err("Multiple PT_DYNAMIC segments are unsupported".into());
             }
             has_dynamic = true;
-            let range = file_range(&buffer, ph.p_offset, ph.p_filesz, &format!("PT_DYNAMIC[{index}]"))?;
+            let range = file_range(
+                &buffer,
+                ph.p_offset,
+                ph.p_filesz,
+                &format!("PT_DYNAMIC[{index}]"),
+            )?;
             let dynamic = &buffer[range];
             if dynamic.is_empty() || dynamic.len() % 16 != 0 {
                 return Err("Invalid ELF64 PT_DYNAMIC size".into());
@@ -230,14 +275,18 @@ pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Er
         return Err("Unsupported ET_DYN profile: PT_INTERP is required (shared libraries and static PIE are unsupported)".into());
     }
     if code_image.read_va(code_image.entry, 1).is_none() {
-        return Err(format!("Entry {:#x} is outside the file-backed executable PT_LOAD ranges", code_image.entry).into());
+        return Err(format!(
+            "Entry {:#x} is outside the file-backed executable PT_LOAD ranges",
+            code_image.entry
+        )
+        .into());
     }
     Ok(code_image)
 }
 
 /// Compatibility helper: clone the ENTIRE executable segment file range whose
 /// start equals `addr`. An interior VA still returns None; use read_va for slices.
-pub fn vF_get_section_bytes(code_image : &CodeImage, addr : u64) -> Option<Vec<u8>> {
+pub fn vF_get_section_bytes(code_image: &CodeImage, addr: u64) -> Option<Vec<u8>> {
     for section in &code_image.sections {
         if addr == section.address {
             return Some(section.bytes.clone());
@@ -252,9 +301,11 @@ pub fn vF_get_section_bytes(code_image : &CodeImage, addr : u64) -> Option<Vec<u
 /// Starts at entry (optionally endbr64); other startup variants return None.
 /// This does not resolve the call's imported symbol or perform data-flow analysis,
 /// so even a matching template is a heuristic hint, not proof of a main symbol.
-pub fn vF_find_main(code_image : &CodeImage) -> Option<u64> {
+pub fn vF_find_main(code_image: &CodeImage) -> Option<u64> {
     let section = code_image.sections.iter().find(|section| {
-        code_image.entry.checked_sub(section.address)
+        code_image
+            .entry
+            .checked_sub(section.address)
             .and_then(|offset| usize::try_from(offset).ok())
             .is_some_and(|offset| offset < section.bytes.len())
     })?;
@@ -266,8 +317,15 @@ pub fn vF_find_main(code_image : &CodeImage) -> Option<u64> {
         insns = &insns[1..];
     }
     let prologue: &[&[u8]] = &[
-        &[0x31, 0xed], &[0x49, 0x89, 0xd1], &[0x5e], &[0x48, 0x89, 0xe2],
-        &[0x48, 0x83, 0xe4, 0xf0], &[0x50], &[0x54], &[0x45, 0x31, 0xc0], &[0x31, 0xc9],
+        &[0x31, 0xed],
+        &[0x49, 0x89, 0xd1],
+        &[0x5e],
+        &[0x48, 0x89, 0xe2],
+        &[0x48, 0x83, 0xe4, 0xf0],
+        &[0x50],
+        &[0x54],
+        &[0x45, 0x31, 0xc0],
+        &[0x31, 0xc9],
     ];
     for expected in prologue {
         if insns.first()?.bytes != *expected {
@@ -276,13 +334,21 @@ pub fn vF_find_main(code_image : &CodeImage) -> Option<u64> {
         insns = &insns[1..];
     }
     let argument = insns.first()?;
-    let candidate = match (argument.mnemonic.as_str(), argument.operands_detail.as_slice()) {
-        ("mov", [Operand::Reg(dst), Operand::Imm(value)]) if dst == "rdi" => u64::try_from(*value).ok()?,
+    let candidate = match (
+        argument.mnemonic.as_str(),
+        argument.operands_detail.as_slice(),
+    ) {
+        ("mov", [Operand::Reg(dst), Operand::Imm(value)]) if dst == "rdi" => {
+            u64::try_from(*value).ok()?
+        }
         ("lea", [Operand::Reg(dst), Operand::Mem { base, index, disp }])
             if dst == "rdi" && base == "rip" && index.is_empty() =>
         {
-            argument.address.checked_add(u64::from(argument.size))?.checked_add_signed(*disp)?
-        },
+            argument
+                .address
+                .checked_add(u64::from(argument.size))?
+                .checked_add_signed(*disp)?
+        }
         _ => return None,
     };
     let call = insns.get(1)?;

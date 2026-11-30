@@ -1,14 +1,27 @@
-use std::{error::Error, fs, path::PathBuf, process::Command, sync::atomic::{AtomicUsize, Ordering}};
-use goblin::elf::{Elf, header::{ET_DYN, ET_EXEC}, program_header::{PT_LOAD, PT_INTERP, PT_DYNAMIC, PF_R, PF_W, PF_X}};
+use goblin::elf::{
+    Elf,
+    header::{ET_DYN, ET_EXEC},
+    program_header::{PF_R, PF_W, PF_X, PT_DYNAMIC, PT_INTERP, PT_LOAD},
+};
 use goblin::elf64::dynamic::{DF_1_PIE, DT_FLAGS_1};
-use vulnFuzz::{disasm::{FlowKind, Operand, vF_disasm_raw_bytes}, loader::{CodeImage, vF_load, vF_find_main, vF_get_section_bytes}};
+use std::{
+    error::Error,
+    fs,
+    path::PathBuf,
+    process::Command,
+    sync::atomic::{AtomicUsize, Ordering},
+};
+use vulnFuzz::{
+    disasm::{FlowKind, Operand, vF_disasm_raw_bytes},
+    loader::{CodeImage, vF_find_main, vF_get_section_bytes, vF_load},
+};
 
 const BASE: u64 = 0x401000;
 const CODE_OFFSET: usize = 0x200;
 const START_OFFSET: usize = 16;
 const PROLOGUE: &[u8] = &[
-    0x31, 0xed, 0x49, 0x89, 0xd1, 0x5e, 0x48, 0x89, 0xe2,
-    0x48, 0x83, 0xe4, 0xf0, 0x50, 0x54, 0x45, 0x31, 0xc0, 0x31, 0xc9,
+    0x31, 0xed, 0x49, 0x89, 0xd1, 0x5e, 0x48, 0x89, 0xe2, 0x48, 0x83, 0xe4, 0xf0, 0x50, 0x54, 0x45,
+    0x31, 0xc0, 0x31, 0xc9,
 ];
 
 struct TempDir(PathBuf);
@@ -16,8 +29,11 @@ struct TempDir(PathBuf);
 impl TempDir {
     fn new() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let path = std::env::temp_dir().join(format!("vulnFuzz-test-{}-{}",
-            std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        let path = std::env::temp_dir().join(format!(
+            "vulnFuzz-test-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::create_dir(&path).expect("create test directory");
         Self(path)
     }
@@ -47,7 +63,9 @@ fn put64(bytes: &mut [u8], offset: usize, value: u64) {
     bytes[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
 }
 
-fn ph(index: usize, field: usize) -> usize { 64 + 56 * index + field }
+fn ph(index: usize, field: usize) -> usize {
+    64 + 56 * index + field
+}
 
 // Minimal ELF64 with RX code, RW data, and a second RX range separated by holes.
 // No section table, dynamic linker, compiler, or local mock_virus is needed.
@@ -67,7 +85,10 @@ fn fixture(code: &[u8]) -> Vec<u8> {
         (PF_R | PF_X, 0x200, BASE, code.len() as u64, 0x100),
         (PF_R | PF_W, 0x300, BASE + 0x2000, 8, 0x100),
         (PF_R | PF_X, 0x400, BASE + 0x4000, 2, 0x20),
-    ].into_iter().enumerate() {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         put32(&mut bytes, ph(i, 0), PT_LOAD);
         put32(&mut bytes, ph(i, 4), flags);
         put64(&mut bytes, ph(i, 8), offset);
@@ -105,7 +126,9 @@ fn load(bytes: &[u8]) -> Result<CodeImage, Box<dyn Error>> {
 }
 
 fn rejects(bytes: &[u8], reason: &str) {
-    let error = load(bytes).expect_err("invalid ELF was accepted").to_string();
+    let error = load(bytes)
+        .expect_err("invalid ELF was accepted")
+        .to_string();
     assert!(error.contains(reason), "expected {reason:?}, got {error:?}");
 }
 
@@ -116,22 +139,34 @@ fn executable_ranges_and_va_boundaries() {
     assert!(!image.is_pie());
     assert_eq!(image.executable_ranges().len(), 2);
     let first = &image.executable_ranges()[0];
-    assert_eq!((first.address, first.file_offset, first.memory_size), (BASE, 0x200, 0x100));
+    assert_eq!(
+        (first.address, first.file_offset, first.memory_size),
+        (BASE, 0x200, 0x100)
+    );
     assert_eq!(first.bytes, [0x90, 0x90, 0xc3]); // no p_memsz padding
     assert_eq!(image.read_va(BASE, 1), Some(&[0x90][..]));
     assert_eq!(image.read_va(BASE + 2, 1), Some(&[0xc3][..]));
     assert_eq!(image.read_va(BASE, 3), Some(&first.bytes[..]));
     assert_eq!(image.read_va(BASE + 0x4001, 1), Some(&[0xc3][..]));
-    for (va, len) in [(BASE - 1, 1), (BASE + 3, 1), (BASE + 2, 2),
-        (BASE + 0x1000, 1), (BASE + 0x2000, 1), (BASE, 0x4002), (u64::MAX, 2)]
-    {
+    for (va, len) in [
+        (BASE - 1, 1),
+        (BASE + 3, 1),
+        (BASE + 2, 2),
+        (BASE + 0x1000, 1),
+        (BASE + 0x2000, 1),
+        (BASE, 0x4002),
+        (u64::MAX, 2),
+    ] {
         assert!(image.read_va(va, len).is_none(), "{va:#x}, {len}");
     }
     for va in [BASE, BASE + 1, BASE + 3] {
         assert_eq!(image.read_va(va, 0), Some(&[][..]));
     }
     assert!(image.read_va(BASE + 4, 0).is_none());
-    assert_eq!(vF_get_section_bytes(&image, BASE), Some(first.bytes.clone()));
+    assert_eq!(
+        vF_get_section_bytes(&image, BASE),
+        Some(first.bytes.clone())
+    );
     assert!(vF_get_section_bytes(&image, BASE + 1).is_none());
 }
 
@@ -153,12 +188,21 @@ fn adjacent_segments_are_not_joined_and_empty_ranges_are_safe() {
 
 #[test]
 fn pie_profile_uses_interp_and_exact_pie_flag_without_zero_base() {
-    for flags in [None, Some(0), Some(0x00400000), Some(DF_1_PIE), Some(DF_1_PIE | 1)] {
+    for flags in [
+        None,
+        Some(0),
+        Some(0x00400000),
+        Some(DF_1_PIE),
+        Some(DF_1_PIE | 1),
+    ] {
         let mut bytes = pie_fixture(flags);
         let image = load(&bytes).unwrap();
         assert!(image.is_pie());
         assert_eq!(image.entry(), BASE); // first PT_LOAD is deliberately nonzero
-        assert_eq!(image.has_pie_flag(), flags.is_some_and(|f| f & DF_1_PIE != 0));
+        assert_eq!(
+            image.has_pie_flag(),
+            flags.is_some_and(|f| f & DF_1_PIE != 0)
+        );
         put32(&mut bytes, ph(3, 0), 0);
         rejects(&bytes, "PT_INTERP is required"); // even DF_1_PIE is insufficient
     }
@@ -170,10 +214,24 @@ fn real_non_pie_and_pie_work_without_their_section_tables() {
     for pie in [false, true] {
         let path = dir.0.join(if pie { "pie" } else { "exec" });
         let output = Command::new("cc")
-            .args(if pie { ["-fPIE", "-pie"] } else { ["-fno-pie", "-no-pie"] })
-            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/main.c"))
-            .arg("-o").arg(&path).output().expect("cc is required for real ELF fixture tests");
-        assert!(output.status.success(), "cc failed: {}", String::from_utf8_lossy(&output.stderr));
+            .args(if pie {
+                ["-fPIE", "-pie"]
+            } else {
+                ["-fno-pie", "-no-pie"]
+            })
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/main.c"
+            ))
+            .arg("-o")
+            .arg(&path)
+            .output()
+            .expect("cc is required for real ELF fixture tests");
+        assert!(
+            output.status.success(),
+            "cc failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         let image = vF_load(&path).unwrap();
         assert_eq!(image.is_pie(), pie);
         assert!(image.read_va(image.entry(), 1).is_some());
@@ -186,8 +244,13 @@ fn real_non_pie_and_pie_work_without_their_section_tables() {
         let table_start = elf.header.e_phoff as usize;
         let table_end = table_start + usize::from(elf.header.e_phnum) * 56;
         let original_table = bytes[table_start..table_end].to_vec();
-        let file_end = elf.program_headers.iter().filter(|p| p.p_type == PT_LOAD)
-            .map(|p| (p.p_offset + p.p_filesz) as usize).max().unwrap();
+        let file_end = elf
+            .program_headers
+            .iter()
+            .filter(|p| p.p_type == PT_LOAD)
+            .map(|p| (p.p_offset + p.p_filesz) as usize)
+            .max()
+            .unwrap();
         put64(&mut bytes, 40, 0); // e_shoff
         put16(&mut bytes, 60, 0); // e_shnum
         put16(&mut bytes, 62, 0); // e_shstrndx
@@ -197,11 +260,25 @@ fn real_non_pie_and_pie_work_without_their_section_tables() {
         assert_eq!(stripped.entry(), image.entry());
         assert_eq!(stripped.is_pie(), image.is_pie());
         assert_eq!(stripped.has_pie_flag(), image.has_pie_flag());
-        assert_eq!(stripped.executable_ranges().len(), image.executable_ranges().len());
-        for (a, b) in stripped.executable_ranges().iter().zip(image.executable_ranges()) {
-            assert_eq!((a.address, a.file_offset, a.memory_size, &a.bytes),
-                (b.address, b.file_offset, b.memory_size, &b.bytes));
-            assert!(vF_disasm_raw_bytes(&a.bytes, a.address).unwrap().decoded_bytes > 0);
+        assert_eq!(
+            stripped.executable_ranges().len(),
+            image.executable_ranges().len()
+        );
+        for (a, b) in stripped
+            .executable_ranges()
+            .iter()
+            .zip(image.executable_ranges())
+        {
+            assert_eq!(
+                (a.address, a.file_offset, a.memory_size, &a.bytes),
+                (b.address, b.file_offset, b.memory_size, &b.bytes)
+            );
+            assert!(
+                vF_disasm_raw_bytes(&a.bytes, a.address)
+                    .unwrap()
+                    .decoded_bytes
+                    > 0
+            );
         }
         assert_eq!(vF_find_main(&stripped), vF_find_main(&image));
     }
@@ -219,7 +296,10 @@ fn section_metadata_is_not_used_to_load_code() {
 fn rejects_truncation_and_file_or_va_overflow_in_every_load() {
     let original = fixture(&[0x90, 0x90, 0xc3]);
     for len in [0, 4, 16, 63, 64 + 3 * 56 - 1, CODE_OFFSET + 2, 0x307, 0x401] {
-        assert!(load(&original[..len]).is_err(), "accepted truncation at {len:#x}");
+        assert!(
+            load(&original[..len]).is_err(),
+            "accepted truncation at {len:#x}"
+        );
     }
     for index in 0..3 {
         let mut bytes = original.clone();
@@ -264,7 +344,13 @@ fn rejects_bad_alignment_and_overlapping_memory_including_non_executable_bss() {
 
 #[test]
 fn rejects_entry_in_bss_holes_data_or_at_file_end() {
-    for entry in [BASE - 1, BASE + 2, BASE + 0x80, BASE + 0x1000, BASE + 0x2000] {
+    for entry in [
+        BASE - 1,
+        BASE + 2,
+        BASE + 0x80,
+        BASE + 0x1000,
+        BASE + 0x2000,
+    ] {
         let mut bytes = fixture(&[0x90, 0xc3]);
         put64(&mut bytes, 24, entry);
         rejects(&bytes, "Entry");
@@ -337,10 +423,10 @@ fn main_hint_starts_at_entry_and_handles_negative_rip_displacement() {
 #[test]
 fn main_is_optional_and_ambiguous_or_invalid_candidates_are_rejected() {
     for argument in [
-        vec![0x48, 0x8d, 0x7b, 1], // lea rdi, [rbx + 1], not RIP
-        vec![0x48, 0x8d, 0x0d, 0, 0, 0, 0], // wrong destination
-        vec![0x48, 0x8d, 0x3d, 0, 0, 0, 0x80], // signed underflow
-        vec![0x48, 0xc7, 0xc7, 0, 0x30, 0x40, 0], // candidate in non-X range
+        vec![0x48, 0x8d, 0x7b, 1],                   // lea rdi, [rbx + 1], not RIP
+        vec![0x48, 0x8d, 0x0d, 0, 0, 0, 0],          // wrong destination
+        vec![0x48, 0x8d, 0x3d, 0, 0, 0, 0x80],       // signed underflow
+        vec![0x48, 0xc7, 0xc7, 0, 0x30, 0x40, 0],    // candidate in non-X range
         vec![0x48, 0xc7, 0xc7, 0x80, 0x10, 0x40, 0], // candidate in BSS
     ] {
         assert_eq!(vF_find_main(&load(&startup(&argument)).unwrap()), None);
@@ -392,15 +478,31 @@ fn disassembly_reports_prefix_and_preserves_instruction_and_flow_details() {
 fn cli_reports_errors_and_can_disassemble_without_main() {
     let dir = TempDir::new();
     let path = dir.write("without-main", &fixture(&[0x90, 0x0f]));
-    let output = Command::new(env!("CARGO_BIN_EXE_vulnFuzz")).arg(&path).output().unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let output = Command::new(env!("CARGO_BIN_EXE_vulnFuzz"))
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let stdout = String::from_utf8(output.stdout).unwrap();
-    for text in ["entry (ELF VA): 0x401000", "executable PT_LOAD:", "main hint: None", "complete: false", "remaining: 0x401001..0x401002"] {
+    for text in [
+        "entry (ELF VA): 0x401000",
+        "executable PT_LOAD:",
+        "main hint: None",
+        "complete: false",
+        "remaining: 0x401001..0x401002",
+    ] {
         assert!(stdout.contains(text), "{stdout}");
     }
     let bad = dir.write("bad", b"not ELF");
     for args in [vec![], vec![path.clone(), path], vec![bad]] {
-        let output = Command::new(env!("CARGO_BIN_EXE_vulnFuzz")).args(args).output().unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_vulnFuzz"))
+            .args(args)
+            .output()
+            .unwrap();
         assert!(!output.status.success());
         assert!(!output.stderr.is_empty());
         assert!(!String::from_utf8_lossy(&output.stderr).contains("panicked"));
@@ -414,6 +516,13 @@ fn cli_accepts_non_utf8_paths() {
     let dir = TempDir::new();
     let path = dir.0.join(OsString::from_vec(b"elf-\xff".to_vec()));
     fs::write(&path, fixture(&[0xc3])).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_vulnFuzz")).arg(path).output().unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let output = Command::new(env!("CARGO_BIN_EXE_vulnFuzz"))
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
