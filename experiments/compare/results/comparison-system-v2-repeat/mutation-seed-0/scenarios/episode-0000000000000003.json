@@ -1,0 +1,46 @@
+{
+  "schema_version": "vulnFuzz/v2",
+  "artifact": "test_case",
+  "scenario_id": "sha256:2cc0c23e1400b5b65d348f18bbc6c389fc81d360e464272fef7a8150714f98be",
+  "vm": {
+    "image_id": "sha256:0e7db0d4ad0a3b83d343a88d5991fc5024f7a9ec21c1d0e5f15261ebc3fd587e",
+    "initial_snapshot_id": "sha256:5b1be9b9a03fdfb9efd2f29037e06ef71d260e6c67f603d0330ac7c3adee0741",
+    "profile": "linux-x86_64-deterministic-v1",
+    "machine": "pc-i440fx-9.2",
+    "cpu": "qemu64",
+    "memory_bytes": 536870912,
+    "initial_clock_ns": "0x0000000000000000",
+    "devices": [
+      "virtio-blk-pci",
+      "virtconsole"
+    ]
+  },
+  "target": {
+    "path": "/fixtures/trigger",
+    "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb"
+  },
+  "actions": [
+    {
+      "kind": "spawn_process",
+      "action_id": "spawn",
+      "process_ref": "main",
+      "argv_hex": [
+        "2f66697874757265732f74726967676572"
+      ],
+      "cwd": "/tmp/vf-work"
+    },
+    {
+      "kind": "set_env",
+      "action_id": "mut-6e789e6aa1b965f4",
+      "name": "VF_MUTATION",
+      "value_hex": "ec"
+    },
+    {
+      "kind": "write_stdin",
+      "action_id": "stdin",
+      "process_ref": "main",
+      "data_hex": "0000000000000000",
+      "close_after": true
+    }
+  ]
+}

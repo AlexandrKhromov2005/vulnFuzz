@@ -10,11 +10,13 @@ use sha2::{Digest, Sha256};
 use crate::model::{EpisodeId, StepId};
 
 mod client;
+mod effects;
 mod payload;
 mod qemu;
 mod runtime;
 
 pub use client::{AgentClient, AgentClientError, AgentClientResult};
+pub use effects::capture_bounded;
 pub use payload::{
     ActionOutput, AgentError, AgentErrorCode, AgentOperation, AgentResponse, AgentResult,
     CapturedOutput, ProcessMapping, ProcessObservation, ProcessStatus, ProcessWait, WireAction,

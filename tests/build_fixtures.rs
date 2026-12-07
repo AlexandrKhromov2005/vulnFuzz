@@ -188,6 +188,7 @@ fn initramfs_contains_fixtures_but_not_their_oracles() {
             "missing {fixture}:\n{listing}"
         );
     }
+    assert!(listing.lines().any(|line| line == "tmp/vf-work/cwd"));
     assert!(!listing.contains("oracle"));
     assert!(!listing.contains("manifest.json"));
 }

@@ -1,0 +1,14 @@
+{
+  "baseline_episode_ids": [
+    "episode-0000000000000001",
+    "episode-0000000000000003"
+  ],
+  "finding_id": "finding-00000001",
+  "level": "dse_validated_trigger",
+  "replay_episode_id": "episode-0000000000000006",
+  "replay_validated": true,
+  "trigger_episode_ids": [
+    "episode-0000000000000004",
+    "episode-0000000000000005"
+  ]
+}

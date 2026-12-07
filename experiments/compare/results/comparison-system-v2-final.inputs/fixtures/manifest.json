@@ -1,0 +1,319 @@
+{
+  "files": [
+    {
+      "path": "bin/non-pie/benign_uncovered",
+      "sha256": "5e91cc279440c834acad77e29b6d41f66308e85e99760d8a04d7e075f79c490d",
+      "size": 14520
+    },
+    {
+      "path": "bin/non-pie/branches",
+      "sha256": "3e893da5c8205cd882e0ce28af1b2f57deebd42338a6af8cb4845371841f2c93",
+      "size": 14528
+    },
+    {
+      "path": "bin/non-pie/crash_hang",
+      "sha256": "ca1e7a0979d89c6a92ed751fd25f0eaa2d5fc621abd37154edfccb938b35db5c",
+      "size": 14504
+    },
+    {
+      "path": "bin/non-pie/env_file",
+      "sha256": "e8fb44f1fbd490411e9ae03d6dd3985c2c29f44292a8ace657c627adeef82df8",
+      "size": 14536
+    },
+    {
+      "path": "bin/non-pie/mapping",
+      "sha256": "a05bb67a4aa8e74762ed0c2a5a8d4c082d23cea8631757cf44f360270b06765d",
+      "size": 14600
+    },
+    {
+      "path": "bin/non-pie/mapping_plugin.so",
+      "sha256": "36cc77b0844b16f4f22f4ffaba30195ecad677fbae8db24244bae349b2713177",
+      "size": 13848
+    },
+    {
+      "path": "bin/non-pie/stateful",
+      "sha256": "6d8b63bf0bdee85dabc9880c56b059dfdde3aebcabcb7b84007b719da15ff19a",
+      "size": 14528
+    },
+    {
+      "path": "bin/non-pie/time_bomb",
+      "sha256": "f86c6172d44729341d0fb2a7524cafd5a017e96e17b6e36eeeba2da9c127bc1a",
+      "size": 14512
+    },
+    {
+      "path": "bin/non-pie/trigger",
+      "sha256": "4b5979d0ff5cac82af038dbef0c201a61c91ad2816412815e763b4ea72e94d7c",
+      "size": 14528
+    },
+    {
+      "path": "bin/pie/benign_uncovered",
+      "sha256": "88a241cdddc17f9e4a031fc3cc7f77952c99b0b466c02238da418c6f7d8e09fb",
+      "size": 14464
+    },
+    {
+      "path": "bin/pie/branches",
+      "sha256": "b933673156e527f9f10b2609f51da96872985c506371a7a59f909c803bb5ec46",
+      "size": 14464
+    },
+    {
+      "path": "bin/pie/crash_hang",
+      "sha256": "039903bb4939da19e53e7446a38ea108ba5d053ec0145211421246e3931f1473",
+      "size": 14464
+    },
+    {
+      "path": "bin/pie/env_file",
+      "sha256": "7e3586e11307b5bb7c6f46cba2752c4c52cc14bcbdc4da6c95bc043aa266a178",
+      "size": 14464
+    },
+    {
+      "path": "bin/pie/mapping",
+      "sha256": "e544e37143bd2f4718e15a8647b5e14baa1f12762148909944728929093c326c",
+      "size": 14464
+    },
+    {
+      "path": "bin/pie/mapping_plugin.so",
+      "sha256": "36cc77b0844b16f4f22f4ffaba30195ecad677fbae8db24244bae349b2713177",
+      "size": 13848
+    },
+    {
+      "path": "bin/pie/stateful",
+      "sha256": "740d92b37ebf9fabacef8d586e4ec1d3aa0928288ca2c706b9450ea1be5e5ef0",
+      "size": 14464
+    },
+    {
+      "path": "bin/pie/time_bomb",
+      "sha256": "f5bd19d4a8ba137cb0fe192fcb6cef7b25bedaa800e118c6057752a837ce5100",
+      "size": 14464
+    },
+    {
+      "path": "bin/pie/trigger",
+      "sha256": "acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/benign_uncovered",
+      "sha256": "8acee28b9f23c702e7204eaaa84f26d3896572c4f58c40af5d46ca6a7f57fc3a",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/branches",
+      "sha256": "559fb4a23e6ec75ad723415349947bef24ee09b3cb8ad6163741eaefefc3f948",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/crash_hang",
+      "sha256": "03e3136fd78bb328c42b2fa9c87c877ed1c3297cfb329bf1500207a7c01185f2",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/env_file",
+      "sha256": "bd0fa42d685875a95f4256dd2ba1cdf06803ed2196f514f900f6a5a17070e983",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/mapping",
+      "sha256": "16e0dd979df485b006df6420ee8448e3adc8e7225a9d4853da5575bd26c1dd1e",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/mapping_plugin.so",
+      "sha256": "19ba36b0b276968f21eb089fa815fe5cc634d0838577b289a1a297d5a3d41d4a",
+      "size": 13848
+    },
+    {
+      "path": "bin/sectionless/stateful",
+      "sha256": "7367f1aabce63aee259f49e6aa7aa1dd7379fabaa1c4ff4dab9a6487e30fce15",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/time_bomb",
+      "sha256": "253f3cc55ead2fce11afc36adf01890fd72504fd580fc55ee62edacd917ddd1d",
+      "size": 14464
+    },
+    {
+      "path": "bin/sectionless/trigger",
+      "sha256": "b1f21c9e503c02c67d13c1ea06213ab1bfd26c3757c69effa527ba2a7505ecb2",
+      "size": 14464
+    },
+    {
+      "path": "oracles/symbols/non-pie/benign_uncovered.txt",
+      "sha256": "2167e9a3e61df44ff00857ed8aa192954fb1272fbba3a0233a712932a725bd58",
+      "size": 757
+    },
+    {
+      "path": "oracles/symbols/non-pie/branches.txt",
+      "sha256": "44bc0b2cd3f9f9f7b501c0308ccdb311d238419c2212fed6e50213da909b34dd",
+      "size": 707
+    },
+    {
+      "path": "oracles/symbols/non-pie/crash_hang.txt",
+      "sha256": "34d07048c6e4da911a5681b13357414a5e1041df289ea53eb0bb8f8b06048208",
+      "size": 712
+    },
+    {
+      "path": "oracles/symbols/non-pie/env_file.txt",
+      "sha256": "98a6494804b593e4c234a9657d73ade50924d1079624b4122fe7a2057b3e01d0",
+      "size": 747
+    },
+    {
+      "path": "oracles/symbols/non-pie/mapping.txt",
+      "sha256": "8e8d2240919b52045ad82f543644873c8135ce68a4cf20793bb841e90e07a5b2",
+      "size": 744
+    },
+    {
+      "path": "oracles/symbols/non-pie/mapping_plugin.txt",
+      "sha256": "6ee74209e1fed4b8d1f765e89435cbbeff572fd433b3a8e2ddf353ce110c0a91",
+      "size": 381
+    },
+    {
+      "path": "oracles/symbols/non-pie/stateful.txt",
+      "sha256": "3636cce5af642dc4239bba70bb331950ac51c139647a571420494127f0302a8d",
+      "size": 787
+    },
+    {
+      "path": "oracles/symbols/non-pie/time_bomb.txt",
+      "sha256": "170c9db3077384f1a8738f587c524a2f13aa801ccb11e9e284d064bc7c126486",
+      "size": 711
+    },
+    {
+      "path": "oracles/symbols/non-pie/trigger.txt",
+      "sha256": "8c12cb1f3e696782425b0e5eb005a9e310252ca1a2b59f83d91c64770fe08564",
+      "size": 707
+    },
+    {
+      "path": "oracles/symbols/pie/benign_uncovered.txt",
+      "sha256": "0c9b376a579304f6bb19373fa8e10310e43d9a86ae5179d851370d35e2bb17c3",
+      "size": 664
+    },
+    {
+      "path": "oracles/symbols/pie/branches.txt",
+      "sha256": "94381fd2990083e8986e3ee768827b38cd2d967f027c490c704ee03e5956fc3f",
+      "size": 618
+    },
+    {
+      "path": "oracles/symbols/pie/crash_hang.txt",
+      "sha256": "4e4e927d8a29d881ea6fc0b7ef9360f0bb7856410539a96f9a78ee398abbdfb2",
+      "size": 623
+    },
+    {
+      "path": "oracles/symbols/pie/env_file.txt",
+      "sha256": "b23e0bb85f83075511896acb4e464a497a95aa2d98e8166d224495523cb18ce3",
+      "size": 656
+    },
+    {
+      "path": "oracles/symbols/pie/mapping.txt",
+      "sha256": "e08c6cef9df7cba3eb082314d156a86ec585e16dc137e4ca2487ec4dc6649198",
+      "size": 653
+    },
+    {
+      "path": "oracles/symbols/pie/mapping_plugin.txt",
+      "sha256": "6ee74209e1fed4b8d1f765e89435cbbeff572fd433b3a8e2ddf353ce110c0a91",
+      "size": 381
+    },
+    {
+      "path": "oracles/symbols/pie/stateful.txt",
+      "sha256": "8cef366719acfb74a04d09c1299a08d8e6b19d8d5767d55a71a9a73c7bb1645c",
+      "size": 692
+    },
+    {
+      "path": "oracles/symbols/pie/time_bomb.txt",
+      "sha256": "4eed81325690cf9db5d1834204748f977fa9979fd97075f1091f3e00d621af10",
+      "size": 622
+    },
+    {
+      "path": "oracles/symbols/pie/trigger.txt",
+      "sha256": "203cf2bc667d1c5090a13ad7c3e002652c520b0d671d9f0f5725a6d124fbb4da",
+      "size": 618
+    },
+    {
+      "path": "oracles/symbols/sectionless/benign_uncovered.txt",
+      "sha256": "0c9b376a579304f6bb19373fa8e10310e43d9a86ae5179d851370d35e2bb17c3",
+      "size": 664
+    },
+    {
+      "path": "oracles/symbols/sectionless/branches.txt",
+      "sha256": "94381fd2990083e8986e3ee768827b38cd2d967f027c490c704ee03e5956fc3f",
+      "size": 618
+    },
+    {
+      "path": "oracles/symbols/sectionless/crash_hang.txt",
+      "sha256": "4e4e927d8a29d881ea6fc0b7ef9360f0bb7856410539a96f9a78ee398abbdfb2",
+      "size": 623
+    },
+    {
+      "path": "oracles/symbols/sectionless/env_file.txt",
+      "sha256": "b23e0bb85f83075511896acb4e464a497a95aa2d98e8166d224495523cb18ce3",
+      "size": 656
+    },
+    {
+      "path": "oracles/symbols/sectionless/mapping.txt",
+      "sha256": "e08c6cef9df7cba3eb082314d156a86ec585e16dc137e4ca2487ec4dc6649198",
+      "size": 653
+    },
+    {
+      "path": "oracles/symbols/sectionless/mapping_plugin.txt",
+      "sha256": "6ee74209e1fed4b8d1f765e89435cbbeff572fd433b3a8e2ddf353ce110c0a91",
+      "size": 381
+    },
+    {
+      "path": "oracles/symbols/sectionless/stateful.txt",
+      "sha256": "8cef366719acfb74a04d09c1299a08d8e6b19d8d5767d55a71a9a73c7bb1645c",
+      "size": 692
+    },
+    {
+      "path": "oracles/symbols/sectionless/time_bomb.txt",
+      "sha256": "4eed81325690cf9db5d1834204748f977fa9979fd97075f1091f3e00d621af10",
+      "size": 622
+    },
+    {
+      "path": "oracles/symbols/sectionless/trigger.txt",
+      "sha256": "203cf2bc667d1c5090a13ad7c3e002652c520b0d671d9f0f5725a6d124fbb4da",
+      "size": 618
+    },
+    {
+      "path": "vm/fixtures.cpio",
+      "sha256": "43f9502c726883761ed02b0d07561c5ff8fd05b108d038aa0e76f7a2010ba76e",
+      "size": 55449600
+    }
+  ],
+  "fixtures": [
+    "branches",
+    "trigger",
+    "time_bomb",
+    "env_file",
+    "stateful",
+    "benign_uncovered",
+    "crash_hang",
+    "mapping"
+  ],
+  "inputs_sha256": {
+    "agent": "98cbb7a1690288cc4ad5d5eb6349a3c3de97c9b49c81b0122c33a94508a99f5e",
+    "busybox": "6c4a39ad9ab7071e4c0bdc3f61546b1526507e30a8f24886e4ef353d66e7398d"
+  },
+  "schema_version": 1,
+  "source_date_epoch": 0,
+  "sources_sha256": {
+    "benign_uncovered.c": "9fa6c358a8927c00440bfdc86d6e14558f063cc38b5c6dfdbea31336a829c3e3",
+    "branches.c": "6ca5a31faca092ec7d7bcb7d65ce6794f4095adee82d856a80b1fe93fc13a03e",
+    "build-agent-initramfs.sh": "c693c07bd302c3fbc29d01ee44cb8cbcc87cafddfd583f3b5e1fa73c7d603f7c",
+    "build-fixtures.sh": "c272657b2722d6d635352718650b140a6b157a8bc5246eff28f8ec99770293e1",
+    "crash_hang.c": "ea48998fea188a77e79206fe8cab847c88b9ffb789820d4d4ead2b5ce40e232e",
+    "env_file.c": "a35e926960ad92a80602a63e30412533d7475bfea0a0f4272c433c4fb90ccf0a",
+    "fixture_common.h": "eedcc6106de5cbbd1b2f70eaf9943b0cc2e978e68d66fa62afb4d934627e6405",
+    "mapping.c": "a593bbc02045c19e76fbeab741253f95c752ddd2fe4f5966a2bec534234f5669",
+    "mapping_plugin.c": "80cd70aaa9152a79ade0a8eb36b4d32816c975f4ec231a51eec199ee49be340f",
+    "stateful.c": "173ceb24bf8fec83e482ab3d1581ef13eff6c407691ef3659af14e889629bb62",
+    "time_bomb.c": "4c3d7a6e12a191affeee5d556b389436a50db32e81926c5589be58ed4f8b4220",
+    "trigger.c": "cba4d4bd96103b149e67b2c61e8f8bcf2b654f7db31b5450a577dea7e7c14095"
+  },
+  "toolchain": {
+    "cc": "cc (Ubuntu 14.2.0-19ubuntu2) 14.2.0",
+    "nm": "GNU nm (GNU Binutils for Ubuntu) 2.44",
+    "strip": "GNU strip (GNU Binutils for Ubuntu) 2.44"
+  },
+  "variants": [
+    "non-pie",
+    "pie",
+    "sectionless"
+  ]
+}

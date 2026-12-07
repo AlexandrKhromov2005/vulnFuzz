@@ -1,0 +1,39 @@
+{
+  "scenario": {
+    "schema_version": "vulnFuzz/v2",
+    "artifact": "test_case",
+    "scenario_id": "sha256:621632a01d041ec6f3fe7ea10531a5b7cb0f8652c32d47a3b099d21b401bd84a",
+    "vm": {
+      "image_id": "sha256:39e64fd8ee68aa44aead2be7af345b9b023bf2321845c597dd733ecd7b30384b",
+      "initial_snapshot_id": "sha256:8f08bc99386244f0636d4417a3e4493e9dffe65d78a381c79db44b1ddb92d9dc",
+      "profile": "qemu-user-fresh-process",
+      "machine": "none",
+      "cpu": "qemu64",
+      "memory_bytes": 134217728,
+      "initial_clock_ns": "0x0000000000000000",
+      "devices": []
+    },
+    "target": {
+      "path": "/usr/bin/basename",
+      "binary_id": "sha256:3204ff9d8a57f61e4f2e52ab27b11852660fcf17ca8608ae22a9ebac1ee0ab43"
+    },
+    "actions": [
+      {
+        "kind": "advance_clock",
+        "action_id": "vf-discovery-clock",
+        "delta_ns": "0x000000003b9aca00"
+      },
+      {
+        "kind": "spawn_process",
+        "action_id": "spawn",
+        "process_ref": "main",
+        "argv_hex": [
+          "2f7573722f62696e2f626173656e616d65",
+          "2f746d702f76662d776f726b2f76662d70726f62652d696e707574"
+        ],
+        "cwd": "/tmp/vf-work"
+      }
+    ]
+  },
+  "error": "unsupported_runtime: unsupported_action: advance_clock and checkpoint require qemu-system"
+}

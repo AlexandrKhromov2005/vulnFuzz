@@ -408,7 +408,7 @@ fn client_does_not_retry_after_a_hung_agent() {
     ));
     assert!(matches!(
         client.shutdown(&episode(), &step(2), 1),
-        Err(AgentClientError::ConnectionUnusable)
+        Err(AgentClientError::ConnectionUnusable(_))
     ));
     server.join().unwrap();
     drop(client);
@@ -627,4 +627,52 @@ fn protocol_client_can_exchange_fragmented_frames() {
     let mut client = AgentClient::new(client_stream);
     client.shutdown(&episode(), &step(1), 0).unwrap();
     server.join().unwrap();
+}
+
+#[test]
+fn stdin_write_after_target_exit_reports_zero_bytes_without_agent_failure() {
+    let agent = RunningAgent::start(4096);
+    let mut client = agent.connect();
+    let spawn = WireAction::SpawnProcess {
+        action_id: "spawn-true".to_owned(),
+        process_ref: "true".to_owned(),
+        argv_hex: vec![b"/bin/true".to_vec().into()],
+        cwd_hex: path_bytes(&agent.workspace).into(),
+    };
+    client
+        .execute_wire(&episode(), &step(1), 0, &spawn)
+        .unwrap();
+    let wait = client
+        .wait_process(
+            &episode(),
+            &step(2),
+            1,
+            "true",
+            Duration::from_secs(2),
+            true,
+        )
+        .unwrap();
+    assert_eq!(wait.process.status, ProcessStatus::Exited { code: 0 });
+    let output = client
+        .execute_wire(
+            &episode(),
+            &step(3),
+            2,
+            &WireAction::WriteStdin {
+                action_id: "late-stdin".to_owned(),
+                process_ref: "true".to_owned(),
+                data_hex: b"not-delivered".to_vec().into(),
+                close_after: false,
+            },
+        )
+        .unwrap();
+    assert!(matches!(
+        output,
+        ActionOutput::WriteStdin {
+            bytes_written: 0,
+            closed: true,
+            ..
+        }
+    ));
+    client.shutdown(&episode(), &step(4), 3).unwrap();
 }

@@ -11,7 +11,7 @@ use std::{
 
 use serde_json::{Value, json};
 
-use crate::model::{Action, EpisodeId, StepId};
+use crate::model::{Action, EpisodeId, HexU64, StepId};
 
 use super::{ActionOutput, AgentClient, AgentClientError, WireAction};
 
@@ -149,10 +149,19 @@ impl QemuAgent {
                 Ok(ActionOutput::Checkpoint {
                     action_id: action_id.clone(),
                     label: label.clone(),
+                    snapshot_id: None,
                 })
             }
-            WireAction::AdvanceClock { .. } => {
-                Err(QemuAgentError::UnsupportedAction("advance_clock"))
+            WireAction::AdvanceClock {
+                action_id,
+                delta_ns,
+            } => {
+                let virtual_time_ns = self.advance_clock(delta_ns.0)?;
+                Ok(ActionOutput::AdvanceClock {
+                    action_id: action_id.clone(),
+                    delta_ns: *delta_ns,
+                    virtual_time_ns: HexU64(virtual_time_ns),
+                })
             }
             _ => Ok(self
                 .client
@@ -160,12 +169,43 @@ impl QemuAgent {
         }
     }
 
-    fn save_checkpoint(&mut self, label: &str) -> QemuAgentResult<()> {
+    pub fn save_checkpoint(&mut self, label: &str) -> QemuAgentResult<()> {
         self.run_snapshot_job("snapshot-save", label)
     }
 
     pub fn restore_checkpoint(&mut self, label: &str) -> QemuAgentResult<()> {
         self.run_snapshot_job("snapshot-load", label)
+    }
+
+    pub fn advance_clock(&mut self, delta_ns: u64) -> QemuAgentResult<u64> {
+        let result = self
+            .qmp
+            .execute("x-vuln-fuzz-advance-clock", json!({ "delta-ns": delta_ns }))?;
+        result
+            .get("time-ns")
+            .and_then(Value::as_u64)
+            .ok_or(QemuAgentError::InvalidResponse(
+                "advance-clock response lacks an unsigned time-ns value",
+            ))
+    }
+
+    pub fn export_vmstate(&mut self, tag: &str, filename: &Path) -> QemuAgentResult<()> {
+        let filename = filename
+            .to_str()
+            .ok_or(QemuAgentError::InvalidConfiguration(
+                "VM-state export path is not valid UTF-8".to_owned(),
+            ))?;
+        self.qmp
+            .execute(
+                "x-vuln-fuzz-export-vmstate",
+                json!({
+                    "tag": tag,
+                    "filename": filename,
+                    "vmstate": self.config.vmstate_device,
+                    "devices": self.config.writable_devices,
+                }),
+            )
+            .map(drop)
     }
 
     pub fn quit(&mut self) -> QemuAgentResult<()> {

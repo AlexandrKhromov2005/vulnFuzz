@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "target": "/usr/bin/basename",
+  "target_sha256": "sha256:3204ff9d8a57f61e4f2e52ab27b11852660fcf17ca8608ae22a9ebac1ee0ab43",
+  "qemu_sha256": "sha256:3f1b5a5d374104aebcd172375eae00fc25d870a57712a14a6f5fcfeee6da5cf1",
+  "denominator_blocks": 715,
+  "probes_executed": 17,
+  "hints": 2,
+  "confirmed_hints": 0,
+  "errors": [
+    "clock-variation: unsupported_runtime: unsupported_action: advance_clock and checkpoint require qemu-system"
+  ],
+  "limitations": [
+    "Hints describe observed interface sensitivity, not undocumented or malicious behavior.",
+    "Network/IPC are unsupported; clock probes are unsupported in qemu-user and remain visible as errors.",
+    "No source code, symbols, or expected CLI response are supplied to discovery."
+  ]
+}

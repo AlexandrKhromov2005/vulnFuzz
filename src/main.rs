@@ -4,7 +4,14 @@ use vulnFuzz::{disasm, loader};
 fn run() -> Result<(), Box<dyn Error>> {
     let mut args = std::env::args_os();
     args.next();
-    let path = args.next().ok_or("Usage: vulnFuzz <ELF path>")?;
+    let args = args.collect::<Vec<_>>();
+    if vulnFuzz::cli::dispatch(args.clone())? {
+        return Ok(());
+    }
+    let mut args = args.into_iter();
+    let path = args
+        .next()
+        .ok_or("Usage: vulnFuzz <ELF path> | run | replay | discover")?;
     if args.next().is_some() {
         return Err("Usage: vulnFuzz <ELF path> (expected exactly one path)".into());
     }

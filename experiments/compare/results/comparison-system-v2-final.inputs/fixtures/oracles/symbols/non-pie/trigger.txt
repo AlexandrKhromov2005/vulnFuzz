@@ -1,0 +1,28 @@
+_DYNAMIC d 403e08 
+_GLOBAL_OFFSET_TABLE_ d 403fe8 
+_IO_stdin_used R 402000 4
+__FRAME_END__ r 4020ec 
+__GNU_EH_FRAME_HDR r 402044 
+__TMC_END__ D 404050 
+__abi_tag r 402120 20
+__bss_start B 404050 
+__data_start D 404040 
+__do_global_dtors_aux t 4012c0 
+__do_global_dtors_aux_fini_array_entry d 403e00 
+__dso_handle D 404048 
+__frame_dummy_init_array_entry d 403df8 
+_dl_relocate_static_pie T 401240 5
+_edata D 404050 
+_end B 404058 
+_fini T 4013ec 
+_init T 401000 
+_start T 401210 26
+completed.0 b 404050 1
+contents.1 r 402038 9
+data_start W 404040 
+deregister_tm_clones t 401250 
+frame_dummy t 4012f0 
+main T 401130 db
+register_tm_clones t 401280 
+trigger_not_reached T 4013d0 19
+trigger_reached T 401300 c5

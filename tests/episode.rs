@@ -142,6 +142,7 @@ impl EpisodeBackend for FakeBackend {
             Action::Checkpoint { action_id, label } => ActionOutput::Checkpoint {
                 action_id: if wrong_id { "wrong" } else { action_id }.to_owned(),
                 label: label.clone(),
+                snapshot_id: Some(digest(label.as_bytes()).as_str().parse().unwrap()),
             },
             Action::AdvanceClock { .. } => {
                 return Err(EpisodeError::new(
@@ -306,14 +307,23 @@ fn completed_episode_records_actions_effects_and_separate_budget_counts() {
     assert_eq!(run.result.steps[1].outcome, StepOutcome::Exited(0));
     assert_eq!(run.result.steps[1].process_created, Some(true));
     assert_eq!(run.result.steps[0].effects[0].kind, EffectKind::FileWrite);
-    assert_eq!(run.result.steps[1].effects[0].kind, EffectKind::Stdout);
-    assert_eq!(
-        run.result.steps[1].effects[0]
-            .data_hex
-            .as_ref()
-            .unwrap()
-            .as_bytes(),
-        b"output"
+    let stdout = run.result.steps[1]
+        .effects
+        .iter()
+        .find(|effect| effect.kind == EffectKind::Stdout)
+        .unwrap();
+    assert_eq!(stdout.data_hex.as_ref().unwrap().as_bytes(), b"output");
+    assert!(
+        run.result.steps[1]
+            .effects
+            .iter()
+            .any(|effect| effect.kind == EffectKind::Process)
+    );
+    assert!(
+        run.result.steps[1]
+            .effects
+            .iter()
+            .any(|effect| effect.kind == EffectKind::Exit)
     );
     assert_eq!(backend.executed, [0, 1, 2, 3]);
     assert_eq!(backend.waited, ["main"]);
@@ -341,6 +351,22 @@ fn target_exit_and_signal_remain_target_outcomes() {
         assert!(run.result.errors.is_empty());
         assert!(backend.terminated.is_empty());
     }
+}
+
+#[test]
+fn large_output_is_normalized_to_a_full_digest_in_episode_effects() {
+    let scenario = scenario(vec![spawn_action()]);
+    let mut backend = FakeBackend::new();
+    backend.stdout = vec![b'A'; 65 * 1024];
+    let run = run(&mut backend, &scenario);
+    let stdout = run.result.steps[0]
+        .effects
+        .iter()
+        .find(|effect| effect.kind == EffectKind::Stdout)
+        .unwrap();
+    assert!(stdout.truncated);
+    assert!(stdout.data_hex.is_none());
+    assert_eq!(stdout.digest, Some(digest(&backend.stdout)));
 }
 
 #[test]
@@ -674,6 +700,35 @@ fn mock_qmp_handshake() -> (UnixStream, thread::JoinHandle<()>) {
     (client, handle)
 }
 
+fn mock_qmp_advance() -> (UnixStream, thread::JoinHandle<()>) {
+    let (client, server) = UnixStream::pair().unwrap();
+    let handle = thread::spawn(move || {
+        let mut writer = server.try_clone().unwrap();
+        write_json(&mut writer, &serde_json::json!({"QMP": {"version": {}}}));
+        let mut reader = BufReader::new(server);
+        let mut line = String::new();
+        reader.read_line(&mut line).unwrap();
+        let request: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(request["execute"], "qmp_capabilities");
+        write_json(
+            &mut writer,
+            &serde_json::json!({"id": request["id"], "return": {}}),
+        );
+        for (delta, time) in [(0, 0), (1, 1)] {
+            line.clear();
+            reader.read_line(&mut line).unwrap();
+            let advance: serde_json::Value = serde_json::from_str(&line).unwrap();
+            assert_eq!(advance["execute"], "x-vuln-fuzz-advance-clock");
+            assert_eq!(advance["arguments"]["delta-ns"], delta);
+            write_json(
+                &mut writer,
+                &serde_json::json!({"id": advance["id"], "return": {"time-ns": time}}),
+            );
+        }
+    });
+    (client, handle)
+}
+
 fn write_json(writer: &mut UnixStream, value: &serde_json::Value) {
     writer
         .write_all(&serde_json::to_vec(value).unwrap())
@@ -728,14 +783,12 @@ fn qemu_backend_runs_real_agent_process_with_binary_stdin_and_output() {
 
     assert_eq!(run.result.outcome, StepOutcome::Completed);
     assert_eq!(run.result.steps[0].outcome, StepOutcome::Exited(0));
-    assert_eq!(
-        run.result.steps[0].effects[0]
-            .data_hex
-            .as_ref()
-            .unwrap()
-            .as_bytes(),
-        input
-    );
+    let stdout = run.result.steps[0]
+        .effects
+        .iter()
+        .find(|effect| effect.kind == EffectKind::Stdout)
+        .unwrap();
+    assert_eq!(stdout.data_hex.as_ref().unwrap().as_bytes(), input);
     backend
         .agent_mut()
         .shutdown(
@@ -747,9 +800,22 @@ fn qemu_backend_runs_real_agent_process_with_binary_stdin_and_output() {
 }
 
 #[test]
-fn qemu_backend_maps_advance_clock_to_unsupported_runtime() {
+fn qemu_backend_executes_advance_clock_through_qmp() {
     let agent = RunningAgent::start();
-    let mut backend = qemu_backend(&agent);
+    let client = agent.connect();
+    let (qmp, handshake) = mock_qmp_advance();
+    let qemu = QemuAgent::from_client(
+        client,
+        qmp,
+        QemuAgentConfig {
+            vmstate_device: "disk0".to_owned(),
+            writable_devices: vec!["disk0".to_owned()],
+            snapshot_timeout: Duration::from_secs(1),
+        },
+        Duration::from_secs(5),
+    )
+    .unwrap();
+    let mut backend = QemuSystemBackend::new(qemu);
     let scenario = scenario(vec![Action::AdvanceClock {
         action_id: "clock".to_owned(),
         delta_ns: HexU64(1),
@@ -762,8 +828,17 @@ fn qemu_backend_maps_advance_clock_to_unsupported_runtime() {
     )
     .unwrap();
 
-    assert_eq!(run.result.outcome, StepOutcome::UnsupportedRuntime);
-    assert_eq!(run.result.steps[0].outcome, StepOutcome::UnsupportedRuntime);
+    assert_eq!(run.result.outcome, StepOutcome::Completed);
+    assert_eq!(run.result.steps[0].effects[0].kind, EffectKind::Clock);
+    assert_eq!(
+        run.result.steps[0].effects[0]
+            .data_hex
+            .as_ref()
+            .unwrap()
+            .as_bytes(),
+        1u64.to_le_bytes()
+    );
+    handshake.join().unwrap();
     backend
         .agent_mut()
         .shutdown(

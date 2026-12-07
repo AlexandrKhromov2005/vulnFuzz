@@ -72,9 +72,6 @@ if ((!patches_applied)); then
     while IFS= read -r patch || [[ -n $patch ]]; do
         [[ -z $patch || $patch == \#* ]] && continue
         git -C "$source_dir" apply --check "$root_dir/qemu/patches/$patch"
-    done < "$root_dir/qemu/patches/series"
-    while IFS= read -r patch || [[ -n $patch ]]; do
-        [[ -z $patch || $patch == \#* ]] && continue
         git -C "$source_dir" apply "$root_dir/qemu/patches/$patch"
     done < "$root_dir/qemu/patches/series"
     printf '%s\n' "$current_patch_fingerprint" > "$patch_marker"

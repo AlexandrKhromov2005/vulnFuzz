@@ -1,0 +1,69 @@
+{
+  "schema_version": "vulnFuzz/v2",
+  "artifact": "run_report",
+  "backend": "qemu_user",
+  "scenario_id": "sha256:e87471729be101e333ee2f5b1e19d75546f919902e09b898d986c3987079138e",
+  "episode_id": "episode-0000000000000010",
+  "outcome": {
+    "kind": "exited",
+    "code": 2
+  },
+  "steps": 2,
+  "target_executions": 1,
+  "state_nodes": 0,
+  "effects": 2,
+  "confirmed_effects": 2,
+  "unknown_effects": 0,
+  "truncated_effects": 0,
+  "denominator_blocks": 50,
+  "covered_blocks": [
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000010d0"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001140"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001170"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001184"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001189"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011d8"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011e8"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011f8"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001208"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001220"
+    }
+  ],
+  "partial_coverage": 1,
+  "invalid_coverage": 0,
+  "overflowed_coverage": 0,
+  "errors": [],
+  "findings": [],
+  "limitations": [
+    "1 partial coverage snapshots support positive observations only"
+  ]
+}

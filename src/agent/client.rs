@@ -20,7 +20,7 @@ pub enum AgentClientError {
     Json(serde_json::Error),
     Agent(super::AgentError),
     UnexpectedResult,
-    ConnectionUnusable,
+    ConnectionUnusable(String),
 }
 
 impl Display for AgentClientError {
@@ -32,8 +32,10 @@ impl Display for AgentClientError {
             Self::UnexpectedResult => {
                 formatter.write_str("agent returned an unexpected result kind")
             }
-            Self::ConnectionUnusable => formatter
-                .write_str("agent connection is unusable after an ambiguous transport failure"),
+            Self::ConnectionUnusable(reason) => write!(
+                formatter,
+                "agent connection is unusable after an ambiguous transport failure: {reason}"
+            ),
         }
     }
 }
@@ -43,7 +45,7 @@ impl Error for AgentClientError {
         match self {
             Self::Protocol(error) => Some(error),
             Self::Json(error) => Some(error),
-            Self::Agent(_) | Self::UnexpectedResult | Self::ConnectionUnusable => None,
+            Self::Agent(_) | Self::UnexpectedResult | Self::ConnectionUnusable(_) => None,
         }
     }
 }
@@ -73,7 +75,7 @@ pub struct AgentClient<S> {
     stream: S,
     codec: Codec,
     next_request_id: u64,
-    usable: bool,
+    unusable_reason: Option<String>,
 }
 
 impl<S: Read + Write> AgentClient<S> {
@@ -86,7 +88,7 @@ impl<S: Read + Write> AgentClient<S> {
             stream,
             codec,
             next_request_id: 1,
-            usable: true,
+            unusable_reason: None,
         }
     }
 
@@ -217,15 +219,16 @@ impl<S: Read + Write> AgentClient<S> {
         action_index: usize,
         operation: &AgentOperation,
     ) -> AgentClientResult<AgentResult> {
-        if !self.usable {
-            return Err(AgentClientError::ConnectionUnusable);
+        if let Some(reason) = &self.unusable_reason {
+            return Err(AgentClientError::ConnectionUnusable(reason.clone()));
         }
         let request_id = self.next_request_id;
         self.next_request_id = match self.next_request_id.checked_add(1) {
             Some(next) => next,
             None => {
-                self.usable = false;
-                return Err(AgentClientError::ConnectionUnusable);
+                let reason = "request ID space exhausted".to_owned();
+                self.unusable_reason = Some(reason.clone());
+                return Err(AgentClientError::ConnectionUnusable(reason));
             }
         };
         let payload = serde_json::to_vec(operation)?;
@@ -237,13 +240,13 @@ impl<S: Read + Write> AgentClient<S> {
             payload,
         )?;
         if let Err(error) = self.codec.write(&mut self.stream, &request) {
-            self.usable = false;
+            self.unusable_reason = Some(error.to_string());
             return Err(error.into());
         }
         let response = match self.codec.read(&mut self.stream) {
             Ok(response) => response,
             Err(error) => {
-                self.usable = false;
+                self.unusable_reason = Some(error.to_string());
                 return Err(error.into());
             }
         };
@@ -253,13 +256,14 @@ impl<S: Read + Write> AgentClient<S> {
             || response.action_index() != request.action_index()
             || response.request_id() != request.request_id()
         {
-            self.usable = false;
+            let reason = ProtocolError::ResponseIdentityMismatch.to_string();
+            self.unusable_reason = Some(reason);
             return Err(ProtocolError::ResponseIdentityMismatch.into());
         }
         let payload: AgentResponse = match serde_json::from_slice(response.payload()) {
             Ok(payload) => payload,
             Err(error) => {
-                self.usable = false;
+                self.unusable_reason = Some(error.to_string());
                 return Err(error.into());
             }
         };

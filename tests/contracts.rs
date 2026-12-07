@@ -227,6 +227,30 @@ fn source_ids_and_context_patches_are_bounded() {
 }
 
 #[test]
+fn context_patches_splice_disjoint_source_ranges_without_replacing_the_field() {
+    let scenario = scenario();
+    let operation = |offset, length, value: &str| vulnFuzz::model::PatchOperation {
+        source_id: vulnFuzz::model::SourceId {
+            action_index: 4,
+            field: "stdin".to_owned(),
+            offset,
+            length,
+        },
+        value_hex: value.parse().unwrap(),
+    };
+    let patched = scenario
+        .apply_context_patch(&[operation(0, 1, "56"), operation(1, 1, "46")])
+        .unwrap();
+    let vulnFuzz::model::Action::WriteStdin { data_hex, .. } = &patched.actions[4] else {
+        panic!("missing stdin action")
+    };
+    assert_eq!(data_hex.as_bytes(), b"VF");
+    scenario
+        .apply_context_patch(&[operation(0, 2, "5646"), operation(1, 1, "ff")])
+        .unwrap_err();
+}
+
+#[test]
 fn invalid_coverage_and_solver_sat_are_not_concrete_success() {
     let mut invalid: Value = serde_json::from_str(example("coverage-invalid")).unwrap();
     invalid["covered_blocks"] = json!([{

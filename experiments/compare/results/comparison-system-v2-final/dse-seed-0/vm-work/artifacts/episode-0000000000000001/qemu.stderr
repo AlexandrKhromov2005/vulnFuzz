@@ -1,0 +1,2 @@
+vulnFuzz coverage: instruction read failed: pc=0x7ffff7d95730 size=4 len=4
+vulnFuzz coverage: records=44873 overflow=0 register_error=0 instruction_error=1 output_error=0

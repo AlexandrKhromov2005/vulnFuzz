@@ -1,0 +1,37 @@
+{
+  "schema_version": "vulnFuzz/v2",
+  "artifact": "test_case",
+  "scenario_id": "sha256:0c962b23061b868ee05dad3fea9f61df5245be21b2df1885e929708ca5351b3e",
+  "vm": {
+    "image_id": "sha256:39e64fd8ee68aa44aead2be7af345b9b023bf2321845c597dd733ecd7b30384b",
+    "initial_snapshot_id": "sha256:8f08bc99386244f0636d4417a3e4493e9dffe65d78a381c79db44b1ddb92d9dc",
+    "profile": "qemu-user-fresh-process",
+    "machine": "none",
+    "cpu": "qemu64",
+    "memory_bytes": 134217728,
+    "initial_clock_ns": "0x0000000000000000",
+    "devices": []
+  },
+  "target": {
+    "path": "/usr/bin/sha256sum",
+    "binary_id": "sha256:2eccdca78565dff0f1d506a3455350a3f299146c6d556d0a9ac479378e65547a"
+  },
+  "actions": [
+    {
+      "kind": "set_env",
+      "action_id": "vf-discovery-env",
+      "name": "VF_PROBE_ENV",
+      "value_hex": "31"
+    },
+    {
+      "kind": "spawn_process",
+      "action_id": "spawn",
+      "process_ref": "main",
+      "argv_hex": [
+        "2f7573722f62696e2f73686132353673756d",
+        "2f746d702f76662d776f726b2f76662d70726f62652d696e707574"
+      ],
+      "cwd": "/tmp/vf-work"
+    }
+  ]
+}

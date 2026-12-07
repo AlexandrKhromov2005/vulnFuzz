@@ -1,0 +1,80 @@
+{
+  "schema_version": "vulnFuzz/v2",
+  "artifact": "finding",
+  "finding_id": "finding-00000001",
+  "level": "dse_validated_trigger",
+  "title": "Linux VM composite DSE validated trigger",
+  "scenario_id": "sha256:95dcb43f2ada4f459e71616c363f314ccba4dd18a11931ee7fd6e6daee0b9476",
+  "action_index": 1,
+  "block_id": {
+    "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+    "start_elf_va": "0x000000000000120f"
+  },
+  "mapping_id": "map-0000000000000001",
+  "dse_attempt_id": "dse-attempt-0",
+  "minimal_pair": {
+    "baseline_scenario_id": "sha256:251a96cd4f649296b7dcac9ac8f59e9c28d0cc6258c94a6e0b1d087386fb5ce3",
+    "trigger_scenario_id": "sha256:95dcb43f2ada4f459e71616c363f314ccba4dd18a11931ee7fd6e6daee0b9476",
+    "changed_source": {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 0,
+      "length": 8
+    },
+    "baseline_episodes": [
+      "episode-0000000000000001",
+      "episode-0000000000000003"
+    ],
+    "trigger_episodes": [
+      "episode-0000000000000004",
+      "episode-0000000000000005"
+    ]
+  },
+  "observed_episodes": [
+    "episode-0000000000000004"
+  ],
+  "repeated_episodes": [
+    "episode-0000000000000005"
+  ],
+  "effects": [
+    {
+      "kind": "process",
+      "attribution": "confirmed",
+      "episode_id": "episode-0000000000000004",
+      "step_id": "step-0000000000000001",
+      "data_hex": "580000000d02000000000000",
+      "truncated": false
+    },
+    {
+      "kind": "stdout",
+      "attribution": "confirmed",
+      "episode_id": "episode-0000000000000004",
+      "step_id": "step-0000000000000001",
+      "data_hex": "747269676765722d726561636865640a",
+      "truncated": false
+    },
+    {
+      "kind": "exit",
+      "attribution": "confirmed",
+      "episode_id": "episode-0000000000000004",
+      "step_id": "step-0000000000000001",
+      "data_hex": "00000000",
+      "truncated": false
+    }
+  ],
+  "anomaly_score": {
+    "value": 83,
+    "factors": [
+      "minimal single-source pair",
+      "independent stable repeats",
+      "target block toggles off in baseline",
+      "3 confirmed effects at target step",
+      "solver model concretely validated"
+    ]
+  },
+  "candidate_verdict": "potential_undeclared_behavior",
+  "limitations": [
+    "Anomaly relative to this corpus is not proof of malicious or unintended behavior",
+    "External specification review is still required"
+  ]
+}

@@ -1,0 +1,94 @@
+--- a/hw/i386/monitor.c
++++ b/hw/i386/monitor.c
+@@ -27,7 +27,9 @@
+ #include "qapi/qmp/qdict.h"
+ #include "qapi/error.h"
+ #include "qapi/qapi-commands-misc-target.h"
++#include "block/block-io.h"
++#include "block/snapshot.h"
+ #include "qemu/main-loop.h"
+ #include "qemu/timer.h"
+ #include "sysemu/cpu-timers.h"
+ #include "hw/i386/x86.h"
+@@ -73,3 +75,57 @@
+     info->time_ns = current;
+     return info;
+ }
++
++void qmp_x_vuln_fuzz_export_vmstate(const char *tag, const char *filename,
++                                    const char *vmstate, strList *devices,
++                                    Error **errp)
++{
++    BlockDriverState *bs;
++    QEMUSnapshotInfo sn;
++    FILE *output = NULL;
++    uint8_t buffer[65536];
++    uint64_t offset = 0;
++
++    if (!*tag || !*filename) {
++        error_setg(errp, "snapshot tag and export filename must be nonempty");
++        return;
++    }
++    bs = bdrv_all_find_vmstate_bs(vmstate, true, devices, errp);
++    if (!bs) {
++        return;
++    }
++    if (bdrv_snapshot_find(bs, &sn, tag) < 0 || sn.vm_state_size == 0) {
++        error_setg(errp, "loaded snapshot has no VM-state stream");
++        return;
++    }
++    output = fopen(filename, "wbx");
++    if (!output) {
++        error_setg_errno(errp, errno, "cannot create VM-state export");
++        return;
++    }
++
++    while (offset < sn.vm_state_size) {
++        int chunk = MIN((uint64_t)sizeof(buffer), sn.vm_state_size - offset);
++        int ret = bdrv_load_vmstate(bs, buffer, offset, chunk);
++        if (ret < 0) {
++            error_setg_errno(errp, -ret, "cannot read VM-state stream");
++            goto fail;
++        }
++        if (fwrite(buffer, 1, chunk, output) != chunk) {
++            error_setg_errno(errp, errno, "cannot write VM-state export");
++            goto fail;
++        }
++        offset += chunk;
++    }
++    if (fclose(output) != 0) {
++        output = NULL;
++        error_setg_errno(errp, errno, "cannot finish VM-state export");
++        remove(filename);
++        return;
++    }
++    return;
++
++fail:
++    fclose(output);
++    remove(filename);
++}
+--- a/qapi/misc-target.json
++++ b/qapi/misc-target.json
+@@ -42,6 +42,21 @@
+   'if': 'TARGET_I386' }
+ 
+ ##
++# @x-vuln-fuzz-export-vmstate:
++#
++# @tag: loaded internal snapshot whose exact VM-state bytes are exported.
++# @filename: new host file created without overwriting existing data.
++# @vmstate: blockdev node containing the loaded VM state.
++# @devices: writable devices participating in the snapshot.
++#
++# Export only the selected snapshot VM-state stream, excluding qcow2 metadata.
++##
++{ 'command': 'x-vuln-fuzz-export-vmstate',
++  'data': { 'tag': 'str', 'filename': 'str', 'vmstate': 'str',
++            'devices': ['str'] },
++  'if': 'TARGET_I386' }
++
++##
+ # @SevState:
+ #
+ # An enumeration of SEV state information used during @query-sev.

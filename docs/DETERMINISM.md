@@ -1,10 +1,10 @@
 # VF-02: детерминированный QEMU spike
 
-Актуализировано: **19.11.2026**. Этот документ фиксирует только проверенный срез VF-02; полная приёмка карточки ещё не выполнена.
+Актуализировано: **07.12.2026**. Документ сохраняет исходный spike и итоговые production-проверки VF-02; детерминизм заявляется только для описанного normalized VM-профиля.
 
 ## Закреплённый источник и сборка
 
-`qemu/source.lock` задаёт официальный репозиторий QEMU, тег `v9.2.1` и коммит `cac3fb4414778eab741a5e58ca0a30f1edc9528a`. `scripts/build-qemu.sh` клонирует источник, проверяет точный `HEAD`, отказывается перезаписывать локальные изменения, применяет только патчи из `qemu/patches/series` и собирает x86-64 system/user targets с TCG plugins. Единственный текущий патч — upstream `34febb2831ea51345fb853ee0f11bbbd5292dd6e` из v9.2.2: он устраняет конфликт `struct sched_attr` с glibc 2.41 и не меняет runtime-логику.
+`qemu/source.lock` задаёт официальный репозиторий QEMU, тег `v9.2.1` и коммит `cac3fb4414778eab741a5e58ca0a30f1edc9528a`. `scripts/build-qemu.sh` клонирует источник, проверяет точный `HEAD`, отказывается перезаписывать локальные изменения, применяет только патчи из `qemu/patches/series` и собирает x86-64 system/user targets с TCG plugins. Серия содержит upstream `34febb2831ea51345fb853ee0f11bbbd5292dd6e` для совместимости `struct sched_attr` с glibc 2.41, virtual-clock и exact VM-state patches для VF-08, а также `0004-vuln-fuzz-user-pie-base.patch`. Последний фиксирует initial reservation main ET_DYN с PT_INTERP через `MAP_FIXED_NOREPLACE`: selective PIE trace получает заданный base либо явную load failure, а interpreter сохраняет upstream mmap-hint поведение.
 
 ```sh
 QEMU_JOBS=4 scripts/build-qemu.sh
@@ -54,12 +54,10 @@ Snapshot spike на том же pinned QEMU также прошёл 10 цикл�
 
 Скрипт сохраняет `report.json` с версиями и SHA QEMU/qemu-img, версиями assembler/objcopy, фактическими аргументами профиля, эффектами, кодами выхода, wall time и SHA replay-логов. Независимые записи могут иметь разные replay-логи: критерием являются нормализованные наблюдения, а не равенство этих файлов. Существующий work directory не перезаписывается. `--require-pinned` отклоняет системный QEMU.
 
-## Что ещё блокирует VF-02
+## Итог VF-02 и границы профиля
 
-- повторение pinned-сборки и серий на чистой среде;
-- coverage plugin и сравнение нормализованных coverage, не только `debugcon`;
-- guest effects, `advance_clock`, controlled RNG и явное отклонение неподдерживаемых устройств/событий;
-- timeout/cancel/restore на уровне runner и измерение overhead на Linux VM;
-- полноценные VM-фикстуры VF-04 и решение по production deterministic profile.
+Production `QemuSystemVm` использует `-icount shift=0,align=off` и Linux `norandmaps`: последний фиксирует PIE load bias для selective trace, но не гарантирует одинаковый CR3 между episodes. CR3 всегда определяется заново через coverage/execution records; wildcard trace записывает фактический CR3 каждого address space. Agent/QMP sockets создаются в коротком уникальном `/tmp/vfq-vm-*` каталоге и удаляются при teardown.
 
-До закрытия этих пунктов spike не является доказательством детерминизма кампании и не разблокирует приёмку fuzzing.
+Patch `0002-vuln-fuzz-virtual-clock.patch` добавляет `x-vuln-fuzz-advance-clock`. Команда продвигает часы через мигрируемый `qemu_icount_bias`, сдвигает pending virtual timer deadlines без промежуточных tick-ов и арифметически учитывает HPET periods. Linux-VM regression подтверждает однодневный threshold crossing, следующий spawn и быстрый отказ delta более 365 дней. `snapshot_identity.py` подтверждает stable exact VM-state и logical raw disk SHA-256 для cp1→cp2→restore cp1 и replay с новым tag.
+
+На предоставленном kernel дополнительно пройдены execution coverage/mappings, guest effects, timeout/KILL/restore, полные VM fixtures, normalized campaign repeat и 100 restore/teardown циклов. VF-02 принят локально для заявленного профиля. Не заявляются побайтовая идентичность всех transport/ASLR полей, детерминизм произвольных устройств или внешних событий, универсальный controlled RNG и воспроизводимость между разными host toolchains. Сторонняя чистая среда по решению владельца проекта не требуется; независимая проверка не выполнялась.

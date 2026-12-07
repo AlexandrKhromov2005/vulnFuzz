@@ -1,0 +1,15 @@
+_DYNAMIC d 3e78 
+_GLOBAL_OFFSET_TABLE_ d 3fe8 
+__FRAME_END__ r 2020 
+__TMC_END__ d 4008 
+__do_global_dtors_aux t 10b0 
+__do_global_dtors_aux_fini_array_entry d 3e70 
+__dso_handle d 4000 
+__frame_dummy_init_array_entry d 3e68 
+_fini t 110c 
+_init t 1000 
+completed.0 b 4008 1
+deregister_tm_clones t 1040 
+frame_dummy t 10f0 
+mapping_plugin_entry T 1100 a
+register_tm_clones t 1070 

@@ -1,0 +1,134 @@
+{
+  "schema_version": "vulnFuzz/v2",
+  "artifact": "run_report",
+  "backend": "qemu_system",
+  "scenario_id": "sha256:95dcb43f2ada4f459e71616c363f314ccba4dd18a11931ee7fd6e6daee0b9476",
+  "episode_id": "episode-0000000000000004",
+  "outcome": "completed",
+  "steps": 2,
+  "target_executions": 1,
+  "state_nodes": 0,
+  "effects": 3,
+  "confirmed_effects": 3,
+  "unknown_effects": 0,
+  "truncated_effects": 0,
+  "denominator_blocks": 50,
+  "covered_blocks": [
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000010d0"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000010e0"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000010f0"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001110"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001120"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001130"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001140"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001184"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001189"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001192"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011ac"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011bb"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011c0"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011d8"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x00000000000011e8"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x000000000000120f"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001214"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001220"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001310"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001336"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x000000000000133a"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001362"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001367"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001370"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001377"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x000000000000137d"
+    },
+    {
+      "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb",
+      "start_elf_va": "0x0000000000001389"
+    }
+  ],
+  "partial_coverage": 1,
+  "invalid_coverage": 0,
+  "overflowed_coverage": 0,
+  "errors": [],
+  "findings": [],
+  "limitations": [
+    "1 partial coverage snapshots support positive observations only"
+  ]
+}

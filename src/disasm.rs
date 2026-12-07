@@ -3,7 +3,7 @@ use derivative::Derivative;
 use std::error::Error;
 
 /// structure useful duplicate of capstone::Instruction
-#[derive(Derivative)]
+#[derive(Derivative, Clone)]
 #[derivative(Debug)]
 pub struct Instruction {
     #[derivative(Debug(format_with = "std::fmt::LowerHex::fmt"))]
@@ -30,7 +30,7 @@ pub enum Operand {
     Other,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlowKind {
     Sequential,
     Jump,

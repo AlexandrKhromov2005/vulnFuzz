@@ -1,0 +1,705 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.26
+   Compiling typenum v1.20.1
+   Compiling find-msvc-tools v0.1.14
+   Compiling shlex v2.0.1
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling syn v1.0.109
+   Compiling cc v1.5.1
+   Compiling serde_json v1.0.154
+   Compiling serde v1.0.229
+   Compiling const-oid v0.10.3
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling plain v0.2.3
+   Compiling log v0.4.34
+   Compiling cpufeatures v0.3.1
+   Compiling static_assertions v1.1.0
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.6
+   Compiling capstone-sys v0.18.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling scroll_derive v0.13.2
+   Compiling serde_derive v1.0.229
+   Compiling derivative v2.2.0
+   Compiling scroll v0.13.0
+   Compiling goblin v0.10.7
+   Compiling capstone v0.14.0
+   Compiling vulnFuzz v0.1.0 (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/source)
+warning: crate `vulnFuzz` should have a snake case name
+  |
+  = help: convert the identifier to snake case: `vuln_fuzz`
+  = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: function `vF_disasm_raw_bytes` should have a snake case name
+  --> src/disasm.rs:60:8
+   |
+60 | pub fn vF_disasm_raw_bytes(bytes: &[u8], address: u64) -> Result<Disassembly, Box<dyn Error>> {
+   |        ^^^^^^^^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_disasm_raw_bytes`
+
+warning: function `vF_load` should have a snake case name
+   --> src/loader.rs:126:8
+    |
+126 | pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Error>> {
+    |        ^^^^^^^ help: convert the identifier to snake case: `v_f_load`
+
+warning: function `vF_get_section_bytes` should have a snake case name
+   --> src/loader.rs:289:8
+    |
+289 | pub fn vF_get_section_bytes(code_image: &CodeImage, addr: u64) -> Option<Vec<u8>> {
+    |        ^^^^^^^^^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_get_section_bytes`
+
+warning: function `vF_find_main` should have a snake case name
+   --> src/loader.rs:304:8
+    |
+304 | pub fn vF_find_main(code_image: &CodeImage) -> Option<u64> {
+    |        ^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_find_main`
+
+warning: function `vF_disasm_raw_bytes` should have a snake case name
+  --> src/disasm.rs:60:8
+   |
+60 | pub fn vF_disasm_raw_bytes(bytes: &[u8], address: u64) -> Result<Disassembly, Box<dyn Error>> {
+   |        ^^^^^^^^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_disasm_raw_bytes`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `vulnFuzz` (lib test) generated 4 warnings (3 duplicates)
+warning: `vulnFuzz` (lib) generated 5 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 04s
+     Running unittests src/lib.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/vulnFuzz-78c6dae07730acb9)
+
+running 2 tests
+test runner::tests::write_stdin_output_accepts_early_close_but_rejects_overwrite ... ok
+test backend::qemu_system::vm::tests::hundred_forced_teardown_cycles_reap_processes_and_remove_resources ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/bin/vuln-fuzz-agent.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/vuln_fuzz_agent-991e18a2b394b8ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/vulnFuzz-5b6f89fcc4cc385a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agent.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/agent-2448aeb0f274ee2b)
+
+running 11 tests
+test duplicate_response_is_replayed_without_reexecution ... ok
+test rejects_every_truncated_prefix ... ok
+test enforces_encoding_limits_and_allows_empty_payloads ... ok
+test rejects_inconsistent_lengths_and_trailing_bytes ... ok
+test rejects_invalid_wire_identities ... ok
+test rejects_oversized_lengths_before_allocating_payload ... ok
+test rejects_payload_corruption ... ok
+test rejects_unknown_and_reserved_envelope_fields ... ok
+test stream_codec_handles_fragmentation_and_consecutive_frames ... ok
+test response_cache_rejects_mismatched_response_identity ... ok
+test round_trip_preserves_binary_payload_and_identity ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/agent_qemu.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/agent_qemu-9195ed1dd2d2dabb)
+
+running 13 tests
+test qemu_control_fixtures_match_the_independent_behavioral_oracle ... ignored, requires VF_TEST_KERNEL and QEMU; run explicitly for VF-04 VM acceptance
+test qemu_coverage_separates_exec_generations_and_excludes_an_unloaded_library ... ignored, requires VF_TEST_KERNEL and QEMU; run explicitly for VF-06 mapping acceptance
+test qemu_execution_plugin_records_two_target_paths_with_cr3_and_elf_coverage ... ignored, requires VF_TEST_KERNEL and QEMU; run explicitly for VF-06 coverage acceptance
+test qemu_guest_agent_executes_binary_scenario_in_isolated_initramfs ... ignored, requires VF_TEST_KERNEL and QEMU; run explicitly for VF-03/VF-05 VM acceptance
+test qemu_kill_preserves_positive_coverage_as_partial_without_a_footer ... ignored, requires VF_TEST_KERNEL and QEMU; run explicitly for VF-06 abrupt teardown acceptance
+test qemu_large_advance_clock_allows_a_following_spawn ... ignored, requires VF_TEST_KERNEL and QEMU; checks large virtual clock advances
+test qemu_reused_pid_gets_a_new_mapping_generation_without_mixing_coverage ... ignored, requires VF_TEST_KERNEL and QEMU; run explicitly for VF-06 PID reuse acceptance
+test qemu_snapshot_identity_survives_later_checkpoints_and_replay_tags ... ignored, requires pinned QEMU; run explicitly for VF-08 normalized snapshot acceptance
+test qemu_checkpoint_rejects_ambiguous_device_configuration ... ok
+test qemu_vm_restores_an_exported_snapshot_in_a_new_process_and_cleans_up ... ignored, requires VF_TEST_KERNEL and QEMU; run explicitly for VF-05 VM lifecycle acceptance
+test qemu_vm_rejects_an_existing_work_directory_without_removing_it ... ok
+test qemu_restore_rejects_missing_snapshot_and_invalid_labels ... ok
+test native_qmp_checkpoint_save_and_restore_wait_for_job_completion ... ok
+
+test result: ok. 4 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/agent_runtime.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/agent_runtime-bb2e06d5055cda71)
+
+running 16 tests
+test direct_action_conversion_keeps_scenario_bytes ... ok
+test client_rejects_a_response_with_foreign_identity ... ok
+test client_rejects_truncated_agent_response ... ok
+test protocol_client_can_exchange_fragmented_frames ... ok
+test malformed_json_is_an_error_response_not_a_process_action ... ok
+test agent_stdio_transport_flushes_binary_frames ... ok
+test unix_socket_permissions_are_not_world_accessible ... ok
+test unknown_process_is_an_agent_error ... ok
+test rejects_workspace_traversal_and_symlink_escapes ... ok
+test stdin_write_after_target_exit_reports_zero_bytes_without_agent_failure ... ok
+test environment_is_binary_safe_and_does_not_use_a_shell ... ok
+test vm_only_actions_are_explicitly_unsupported ... ok
+test real_agent_preserves_binary_paths_argv_stdin_and_output ... ok
+test wait_timeout_kills_and_reaps_target ... ok
+test client_does_not_retry_after_a_hung_agent ... ok
+test large_output_is_drained_hashed_and_truncated ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/backend_matrix.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/backend_matrix-51634981d1e9f0a8)
+
+running 4 tests
+test qemu_user_rejects_system_actions_and_workspace_escapes ... ok
+test qemu_user_timeout_kills_and_reaps_the_target ... ok
+test qemu_user_executes_binary_stdin_and_environment_with_common_episode_contract ... ok
+test user_execution_log_and_proc_maps_normalize_pie_and_non_pie_coverage ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/build_fixtures.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/build_fixtures-b11a7199433ce752)
+
+running 3 tests
+test initramfs_contains_fixtures_but_not_their_oracles ... ignored, requires BusyBox and cpio; run explicitly for VF-04 initramfs acceptance
+test oracle_rejects_a_modified_fixture ... ok
+test fixtures_are_reproducible_loadable_and_match_the_independent_oracle ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.38s
+
+     Running tests/campaign.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/campaign-1a42f6c10fa73b93)
+
+running 7 tests
+test scheduler_does_not_spend_dse_budget_before_normal_work ... ok
+test solver_calls_results_and_time_have_an_independent_budget ... ok
+test corpus_queue_is_canonical ... ok
+test wall_target_and_virtual_limits_stop_before_execution ... ok
+test crash_and_timeout_are_preserved_without_coverage_or_effects ... ok
+test corpus_rejects_duplicates_invalid_novelty_and_preserves_crashes_and_timeouts ... ok
+test campaign_enforces_zero_one_failure_and_cancel_budgets ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/cli_smoke.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/cli_smoke-3bedb5241796021c)
+
+running 7 tests
+test linux_vm_production_run_discover_and_replay_cli ... ignored, requires VF_TEST_KERNEL, pinned QEMU and BusyBox; Linux-VM production CLI acceptance
+test replay_finding_rejects_conflicting_selectors_without_panic ... ok
+test discover_requires_real_probe_configuration_from_another_cwd ... ok
+test replay_state_rejects_missing_checkpoint_artifact_before_vm_start ... ok
+test replay_resolves_store_paths_from_another_cwd_and_rejects_bad_input_without_panic ... ok
+test scenario_and_model_are_saved_before_vm_start_and_manifest_is_not_replaced ... ok
+test qemu_user_run_discover_and_replay_cli_execute_real_target_and_persist_artifacts ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.11s
+
+     Running tests/contracts.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/contracts-39563b17dc4dbd67)
+
+running 10 tests
+test hex_u64_is_lossless_and_strict ... ok
+test finding_levels_cannot_skip_required_evidence ... ok
+test backend_and_outcome_constraints_are_explicit ... ok
+test context_patches_splice_disjoint_source_ranges_without_replacing_the_field ... ok
+test invalid_coverage_and_solver_sat_are_not_concrete_success ... ok
+test source_ids_and_context_patches_are_bounded ... ok
+test unknown_schema_artifact_fields_and_actions_are_rejected ... ok
+test foreign_runtime_and_analysis_ids_are_rejected ... ok
+test canonical_hashes_are_stable_and_action_order_is_semantic ... ok
+test all_examples_round_trip_and_cross_validate ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/discovery.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/discovery-d6af4c2663c64dd5)
+
+running 4 tests
+test infrastructure_failures_do_not_become_confirmed_interface_hints ... ok
+test sensitive_interfaces_are_repeated_and_unsupported_sources_are_explicit ... ok
+test benign_target_gets_no_false_input_hints ... ok
+test unstable_difference_remains_a_hint_and_probe_budget_is_enforced ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/dse_campaign.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/dse_campaign-676e1620e5fe62fc)
+
+running 6 tests
+test concrete_independent_condition_is_not_a_symbolic_target ... ok
+test candidate_precedes_validation_and_success_enters_corpus_with_dse_provenance ... ok
+test sat_patch_is_concretely_validated_and_reaches_the_observed_block ... ok
+test coverage_from_another_step_cannot_validate_a_dse_target ... ok
+test store_recorder_persists_candidate_and_completed_attempt ... ok
+test sat_without_observed_target_is_not_success_and_unsat_skips_validation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/dynamic_cfg.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/dynamic_cfg-6b5edd70bcee8d11)
+
+running 8 tests
+test invalid_suffix_is_preserved_without_an_instruction_or_block ... ok
+test invalid_foreign_and_byte_mismatched_observations_are_rejected_atomically ... ok
+test execution_observations_validate_blocks_through_pie_mapping_and_cr3 ... ok
+test conflicting_dynamic_boundaries_become_unknown_instead_of_a_fabricated_block ... ok
+test recursive_static_cfg_does_not_require_symbols_or_decode_unreachable_data ... ok
+test coverage_comparison_uses_current_blocks_as_an_explicit_common_denominator ... ok
+test dynamic_roots_split_static_blocks_and_order_does_not_change_the_revision ... ok
+test stripped_sectionless_pie_and_non_pie_real_elves_accept_entry_execution ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/effects.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/effects-5d0cba4cb2d2d8c2)
+
+running 5 tests
+test background_and_wrong_process_identity_never_become_confirmed_target_effects ... ok
+test agent_capture_drains_and_hashes_beyond_its_prefix_limit ... ok
+test hidden_file_process_and_clock_effects_are_not_lost_behind_stdout ... ok
+test truncation_uses_full_digest_or_bounded_prefix_without_mixing_fields ... ok
+test unsupported_effects_event_limits_and_foreign_ids_are_visible ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/elf.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/elf-e65d6aa7e09e8b45)
+
+running 14 tests
+test adjacent_segments_are_not_joined_and_empty_ranges_are_safe ... ok
+test disassembly_reports_prefix_and_preserves_instruction_and_flow_details ... ok
+test executable_ranges_and_va_boundaries ... ok
+test main_hint_starts_at_entry_and_handles_negative_rip_displacement ... ok
+test pie_profile_uses_interp_and_exact_pie_flag_without_zero_base ... ok
+test rejects_bad_alignment_and_overlapping_memory_including_non_executable_bss ... ok
+test rejects_entry_in_bss_holes_data_or_at_file_end ... ok
+test main_is_optional_and_ambiguous_or_invalid_candidates_are_rejected ... ok
+test section_metadata_is_not_used_to_load_code ... ok
+test rejects_truncation_and_file_or_va_overflow_in_every_load ... ok
+test rejects_unsupported_elf_and_malformed_auxiliary_headers ... ok
+test cli_accepts_non_utf8_paths ... ok
+test cli_reports_errors_and_can_disassemble_without_main ... ok
+test real_non_pie_and_pie_work_without_their_section_tables ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/episode.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/episode-7686c447feb7bcdc)
+
+running 19 tests
+test empty_scenario_completes_without_target_execution ... ok
+test incompatible_backend_is_rejected_before_any_action ... ok
+test cancellation_before_start_does_not_execute_target ... ok
+test invalid_scenario_is_a_contract_error ... ok
+test cleanup_cannot_succeed_while_process_is_still_running ... ok
+test cancellation_after_spawn_terminates_and_reaps_target ... ok
+test agent_action_failure_stops_prefix_and_cleans_up_spawned_processes ... ok
+test completed_episode_records_actions_effects_and_separate_budget_counts ... ok
+test mismatched_backend_output_is_a_backend_error ... ok
+test spawn_failure_does_not_count_as_target_execution ... ok
+test running_process_returned_by_wait_is_rejected_and_cleaned_up ... ok
+test unsupported_advance_clock_is_not_a_target_outcome ... ok
+test target_timeout_is_not_a_backend_failure ... ok
+test zero_wall_budget_does_not_execute_actions ... ok
+test wait_failure_is_an_agent_error_and_still_cleans_up ... ok
+test target_exit_and_signal_remain_target_outcomes ... ok
+test large_output_is_normalized_to_a_full_digest_in_episode_effects ... ok
+test qemu_backend_executes_advance_clock_through_qmp ... ok
+test qemu_backend_runs_real_agent_process_with_binary_stdin_and_output ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/findings.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/findings-cc0e01f040775b5a)
+
+running 5 tests
+test controlled_finding_rejects_missing_repeats ... ok
+test dse_level_requires_matching_reached_validation_episode ... ok
+test controlled_pair_requires_single_source_repeats_and_toggled_block ... ok
+test pair_minimization_reindexes_source_and_requires_the_external_oracle ... ok
+test unstable_benign_and_extra_changed_sources_cannot_become_controlled_findings ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/propagation.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/propagation-5e95fe380afe6f0b)
+
+running 12 tests
+test mutator_created_second_process_reaches_stateful_trigger_through_real_dse ... ignored, requires a real z3 executable on PATH
+test real_z3_composite_dse_reaches_target_with_real_concrete_validation ... ignored, requires a real z3 executable on PATH
+test setcc_condition_rejects_unknown_high_bytes ... ok
+test setcc_condition_is_invalidated_by_a_register_write ... ok
+test setcc_condition_survives_a_call_and_uses_zero_extended_register_bytes ... ok
+test unsupported_tainted_alu_cannot_create_a_fabricated_condition ... ok
+test taint_survives_memory_spill_and_reload ... ok
+test little_endian_condition_selects_taken_and_fallthrough_cfg_edges ... ok
+test real_user_trace_builds_a_condition_and_selects_a_cfg_target ... ok
+test optimized_composite_fixture_exposes_an_eight_byte_symbolic_comparison ... ok
+test composite_predicate_runs_dse_orchestration_with_real_concrete_validation ... ok
+test composite_dse_finding_is_persisted_and_replayed_through_user_cli ... ok
+
+test result: ok. 10 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 4.48s
+
+     Running tests/scenario_replay.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/scenario_replay-9accda3b6ae51052)
+
+running 7 tests
+test replay_ignores_transport_process_identity_and_out_of_scope_aslr_only ... ok
+test empty_prefix_and_empty_scenario_are_replayable ... ok
+test state_graph_preserves_branches_and_rejects_foreign_lineage ... ok
+test mid_prefix_failure_is_replayed_but_unexecuted_suffix_is_rejected ... ok
+test changed_scenario_and_wrong_restored_snapshot_are_rejected_before_actions ... ok
+test missing_checkpoint_identity_and_nondeterministic_effects_are_visible ... ok
+test full_and_accelerated_replay_execute_the_expected_actions_and_match ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/solver.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/solver-f5973f4c6e665bb8)
+
+running 6 tests
+test real_z3_solves_sat_and_unsat_bitvector_conditions ... ignored, requires a real z3 executable on PATH
+test predicate_width_endian_sign_and_composition_are_explicit ... ok
+test model_becomes_only_a_declared_source_context_patch_and_round_trips ... ok
+test solver_process_parses_little_endian_models_for_1_2_4_8_byte_sources ... ok
+test unsat_unknown_timeout_and_malformed_sat_are_distinguished ... ok
+test solver_memory_limit_rejects_allocation_failure_instead_of_sat ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/stateful_fuzz.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/stateful_fuzz-137dcf4d151b63e7)
+
+running 5 tests
+test empty_inputs_and_resource_limits_fail_explicitly ... ok
+test checkpoint_branch_preserves_lineage_and_unknown_snapshot_is_rejected ... ok
+test minimization_keeps_only_actions_required_by_the_external_observation ... ok
+test insert_action_can_create_a_unique_process_and_stdin_pair ... ok
+test every_fixed_mutation_is_valid_and_seed_sequences_are_reproducible ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/store_report.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/store_report-86ff6f992a1c553a)
+
+running 4 tests
+test incomplete_jsonl_tail_is_not_returned_as_an_event ... ok
+test report_excludes_invalid_coverage_and_states_the_limitation ... ok
+test foreign_episode_is_rejected_before_creating_its_artifact ... ok
+test store_persists_contracts_coverage_events_and_report_without_overwrite ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/system_coverage.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/system_coverage-402c06196937fa1b)
+
+running 13 tests
+test coverage_stream_round_trips_execution_cr3_and_unique_entry_identity ... ok
+test malformed_headers_records_and_footers_are_invalid ... ok
+test missing_footer_and_truncated_record_are_partial_with_only_complete_observations ... ok
+test overflow_and_io_flags_are_partial_and_cross_checked ... ok
+test guest_ranges_stay_inside_the_mapping ... ok
+test mapping_binding_requires_entry_pc_and_execution_time_instruction_bytes ... ok
+test coverage_rejects_a_foreign_analysis_model ... ok
+test coverage_rejects_holes_unknown_blocks_overflow_and_invalid_mappings ... ok
+test pid_reuse_exec_and_unload_never_share_mapping_identity ... ok
+test malformed_and_ambiguous_mappings_are_rejected ... ok
+test pie_aslr_mappings_normalize_to_the_same_elf_blocks ... ok
+test non_pie_requires_zero_bias_and_rejects_missing_or_foreign_evidence ... ok
+test coverage_plugin_builds_and_refuses_to_overwrite_output ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/system_dse.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/system_dse-7295919a8bf0fb72)
+
+running 1 test
+test linux_vm_mutator_created_stateful_trigger_is_reached_through_real_dse ... ignored, requires VF_TEST_KERNEL, pinned QEMU, plugins, fixtures and real Z3
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/system_pipeline.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/system_pipeline-2037b77bc4dd75bf)
+
+running 2 tests
+test system_executor_rejects_a_zero_timeout_before_starting_a_vm ... ok
+test pipeline_attaches_normalized_coverage_to_the_spawn_step ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/taint.rs (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/target/debug/deps/taint-e1abd861fbefc0b4)
+
+running 7 tests
+test malformed_trace_is_invalid_and_overflow_or_missing_footer_is_partial ... ok
+test system_input_ranges_are_bound_to_the_selected_cr3 ... ok
+test host_capstone_classification_marks_unsupported_instruction_bytes ... ok
+test all_action_sources_overlap_and_unaligned_reads_preserve_source_offsets ... ok
+test stdin_sources_select_the_traced_process_in_multi_process_scenarios ... ok
+test user_input_ranges_are_profile_scoped_and_preserve_split_stdin_offsets ... ok
+test trace_plugin_builds_and_qemu_writes_a_complete_selective_stream ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+   Doc-tests vulnFuzz
+
+running 1 test
+test src/lib.rs - (line 3) - compile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.59s; merged doctests compilation took 0.58s
+    Checking typenum v1.20.1
+    Checking const-oid v0.10.3
+    Checking serde_core v1.0.229
+    Checking zmij v1.0.23
+    Checking scroll v0.13.0
+    Checking capstone-sys v0.18.0
+    Checking cfg-if v1.0.5
+    Checking plain v0.2.3
+    Checking log v0.4.34
+    Checking cpufeatures v0.3.1
+    Checking static_assertions v1.1.0
+    Checking memchr v2.8.3
+    Checking itoa v1.0.19
+    Checking goblin v0.10.7
+    Checking hybrid-array v0.4.15
+    Checking block-buffer v0.12.1
+    Checking crypto-common v0.2.2
+    Checking capstone v0.14.0
+    Checking serde_json v1.0.154
+    Checking serde v1.0.229
+    Checking digest v0.11.3
+    Checking sha2 v0.11.1
+    Checking vulnFuzz v0.1.0 (/home/alex/projects/vulnFuzz/build/mvp-local-acceptance-20261207/source)
+warning: this `if` statement can be collapsed
+   --> src/backend/qemu_system/vm.rs:121:9
+    |
+121 | /         if let Some(parent) = config.work_directory.parent() {
+122 | |             if !parent.as_os_str().is_empty() {
+123 | |                 fs::create_dir_all(parent)?;
+124 | |             }
+125 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+121 ~         if let Some(parent) = config.work_directory.parent()
+122 ~             && !parent.as_os_str().is_empty() {
+123 |                 fs::create_dir_all(parent)?;
+124 ~             }
+    |
+
+warning: this `if` statement can be collapsed
+   --> src/backend/qemu_system/vm.rs:436:21
+    |
+436 | /                     if graceful {
+437 | |                         if let Some(backend) = &mut self.backend {
+438 | |                             if let Err(error) = backend.agent_mut().quit() {
+439 | |                                 remember_error(&mut first_error, QemuSystemVmError::Agent(error));
+...   |
+442 | |                     }
+    | |_____________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+436 ~                     if graceful
+437 ~                         && let Some(backend) = &mut self.backend {
+438 |                             if let Err(error) = backend.agent_mut().quit() {
+439 |                                 remember_error(&mut first_error, QemuSystemVmError::Agent(error));
+440 |                             }
+441 ~                         }
+    |
+
+warning: this `if` statement can be collapsed
+   --> src/backend/qemu_system/vm.rs:437:25
+    |
+437 | /                         if let Some(backend) = &mut self.backend {
+438 | |                             if let Err(error) = backend.agent_mut().quit() {
+439 | |                                 remember_error(&mut first_error, QemuSystemVmError::Agent(error));
+440 | |                             }
+441 | |                         }
+    | |_________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+437 ~                         if let Some(backend) = &mut self.backend
+438 ~                             && let Err(error) = backend.agent_mut().quit() {
+439 |                                 remember_error(&mut first_error, QemuSystemVmError::Agent(error));
+440 ~                             }
+    |
+
+warning: this `if` statement can be collapsed
+   --> src/backend/qemu_system/vm.rs:461:21
+    |
+461 | /                     if !exited {
+462 | |                         if let Err(error) = child.kill() {
+463 | |                             remember_error(&mut first_error, QemuSystemVmError::Io(error));
+464 | |                         }
+465 | |                     }
+    | |_____________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+461 ~                     if !exited
+462 ~                         && let Err(error) = child.kill() {
+463 |                             remember_error(&mut first_error, QemuSystemVmError::Io(error));
+464 ~                         }
+    |
+
+warning: this `if` statement can be collapsed
+   --> src/disasm.rs:95:9
+    |
+ 95 | /         if matches!(flow, FlowKind::Jump | FlowKind::CondJump | FlowKind::Call) {
+ 96 | |             if let Some(x86) = detail.arch_detail().x86() {
+ 97 | |                 if let Some(op) = x86.operands().next() {
+ 98 | |                     if let X86OperandType::Imm(v) = op.op_type {
+...   |
+103 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+ 95 ~         if matches!(flow, FlowKind::Jump | FlowKind::CondJump | FlowKind::Call)
+ 96 ~             && let Some(x86) = detail.arch_detail().x86() {
+ 97 |                 if let Some(op) = x86.operands().next() {
+...
+101 |                 }
+102 ~             }
+    |
+
+warning: this `if` statement can be collapsed
+   --> src/disasm.rs:96:13
+    |
+ 96 | /             if let Some(x86) = detail.arch_detail().x86() {
+ 97 | |                 if let Some(op) = x86.operands().next() {
+ 98 | |                     if let X86OperandType::Imm(v) = op.op_type {
+ 99 | |                         target = Some(v as u64);
+...   |
+102 | |             }
+    | |_____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+ 96 ~             if let Some(x86) = detail.arch_detail().x86()
+ 97 ~                 && let Some(op) = x86.operands().next() {
+ 98 |                     if let X86OperandType::Imm(v) = op.op_type {
+ 99 |                         target = Some(v as u64);
+100 |                     }
+101 ~                 }
+    |
+
+warning: this `if` statement can be collapsed
+   --> src/disasm.rs:97:17
+    |
+ 97 | /                 if let Some(op) = x86.operands().next() {
+ 98 | |                     if let X86OperandType::Imm(v) = op.op_type {
+ 99 | |                         target = Some(v as u64);
+100 | |                     }
+101 | |                 }
+    | |_________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+ 97 ~                 if let Some(op) = x86.operands().next()
+ 98 ~                     && let X86OperandType::Imm(v) = op.op_type {
+ 99 |                         target = Some(v as u64);
+100 ~                     }
+    |
+
+warning: this `if` statement can be collapsed
+  --> src/mapping.rs:85:9
+   |
+85 | /         if let Some(active) = self.active.get(&observation.identity.pid) {
+86 | |             if same_runtime_mapping(active, &candidate) {
+87 | |                 return Ok(active.clone());
+88 | |             }
+89 | |         }
+   | |_________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+   |
+85 ~         if let Some(active) = self.active.get(&observation.identity.pid)
+86 ~             && same_runtime_mapping(active, &candidate) {
+87 |                 return Ok(active.clone());
+88 ~             }
+   |
+
+warning: function `vF_disasm_raw_bytes` should have a snake case name
+  --> src/disasm.rs:60:8
+   |
+60 | pub fn vF_disasm_raw_bytes(bytes: &[u8], address: u64) -> Result<Disassembly, Box<dyn Error>> {
+   |        ^^^^^^^^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_disasm_raw_bytes`
+   |
+   = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: crate `vulnFuzz` should have a snake case name
+  |
+  = help: convert the identifier to snake case: `vuln_fuzz`
+  = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: function `vF_load` should have a snake case name
+   --> src/loader.rs:126:8
+    |
+126 | pub fn vF_load(path_to_binary: impl AsRef<Path>) -> Result<CodeImage, Box<dyn Error>> {
+    |        ^^^^^^^ help: convert the identifier to snake case: `v_f_load`
+
+warning: function `vF_get_section_bytes` should have a snake case name
+   --> src/loader.rs:289:8
+    |
+289 | pub fn vF_get_section_bytes(code_image: &CodeImage, addr: u64) -> Option<Vec<u8>> {
+    |        ^^^^^^^^^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_get_section_bytes`
+
+warning: function `vF_find_main` should have a snake case name
+   --> src/loader.rs:304:8
+    |
+304 | pub fn vF_find_main(code_image: &CodeImage) -> Option<u64> {
+    |        ^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_find_main`
+
+warning: function `vF_disasm_raw_bytes` should have a snake case name
+  --> src/disasm.rs:60:8
+   |
+60 | pub fn vF_disasm_raw_bytes(bytes: &[u8], address: u64) -> Result<Disassembly, Box<dyn Error>> {
+   |        ^^^^^^^^^^^^^^^^^^^ help: convert the identifier to snake case: `v_f_disasm_raw_bytes`
+
+warning: `vulnFuzz` (lib test) generated 12 warnings (run `cargo clippy --fix --lib -p vulnFuzz --tests -- ` to apply 8 suggestions)
+warning: `vulnFuzz` (lib) generated 13 warnings (11 duplicates)
+warning: this `if` statement can be collapsed
+   --> tests/episode.rs:101:9
+    |
+101 | /         if let Some((cancel_index, cancelled)) = &self.cancel_on_execute {
+102 | |             if *cancel_index == action_index {
+103 | |                 cancelled.store(true, Ordering::Relaxed);
+104 | |             }
+105 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+101 ~         if let Some((cancel_index, cancelled)) = &self.cancel_on_execute
+102 ~             && *cancel_index == action_index {
+103 |                 cancelled.store(true, Ordering::Relaxed);
+104 ~             }
+    |
+
+warning: `vulnFuzz` (test "episode") generated 1 warning (run `cargo clippy --fix --test "episode" -p vulnFuzz -- ` to apply 1 suggestion)
+warning: this `if` statement can be collapsed
+   --> tests/agent_qemu.rs:170:13
+    |
+170 | /             if self.console_log.exists()
+171 | |                 && fs::read_to_string(&self.console_log).is_ok_and(|log| log.contains(READY_MARKER))
+172 | |             {
+173 | |                 if let Ok(client) =
+...   |
+178 | |             }
+    | |_____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+171 ~                 && fs::read_to_string(&self.console_log).is_ok_and(|log| log.contains(READY_MARKER))
+172 ~                 && let Ok(client) =
+173 |                     AgentClient::connect(&self.agent_socket, Duration::from_secs(30))
+174 |                 {
+175 |                     return client;
+176 ~                 }
+    |
+
+warning: `vulnFuzz` (test "agent_qemu") generated 1 warning (run `cargo clippy --fix --test "agent_qemu" -p vulnFuzz -- ` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.18s

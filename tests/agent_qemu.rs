@@ -750,6 +750,8 @@ fn production_vm_config(
         restore_snapshot: restore_snapshot.map(str::to_owned),
         coverage_plugin: None,
         coverage_output: None,
+        trace: None,
+        diagnostics_output: None,
         machine: "pc-i440fx-9.2".to_owned(),
         cpu: "qemu64".to_owned(),
         memory_mb: 512,
@@ -760,7 +762,7 @@ fn production_vm_config(
             snapshot_timeout: Duration::from_secs(30),
         },
         startup_timeout: Duration::from_secs(40),
-        io_timeout: Duration::from_secs(30),
+        io_timeout: Duration::from_secs(120),
         shutdown_timeout: Duration::from_secs(5),
     }
 }
@@ -856,72 +858,86 @@ fn qemu_vm_restores_an_exported_snapshot_in_a_new_process_and_cleans_up() {
     first.finish().unwrap();
     assert!(!first_directory.exists());
     let snapshot_digest = Sha256::digest(fs::read(&snapshot).unwrap());
+    let cycles = std::env::var("VF_TEST_VM_CYCLES")
+        .ok()
+        .map(|value| value.parse::<usize>().unwrap())
+        .unwrap_or(1);
+    assert!((1..=1000).contains(&cycles));
 
-    let second_directory = output.0.join("second");
-    let mut second = QemuSystemVm::start(production_vm_config(
-        &output.0,
-        snapshot.clone(),
-        second_directory.clone(),
-        Some("external-state"),
-    ))
-    .unwrap();
-    let mut scenario = TestCase {
-        schema_version: "vulnFuzz/v2".to_owned(),
-        artifact: "test_case".to_owned(),
-        scenario_id: format!("sha256:{}", "0".repeat(64)).parse().unwrap(),
-        vm: VmConfig {
-            image_id: format!("sha256:{}", "1".repeat(64)).parse().unwrap(),
-            initial_snapshot_id: format!("sha256:{}", "2".repeat(64)).parse().unwrap(),
-            profile: "vf05-lifecycle-test".to_owned(),
-            machine: "pc-i440fx-9.2".to_owned(),
-            cpu: "qemu64".to_owned(),
-            memory_bytes: 512 * 1024 * 1024,
-            initial_clock_ns: HexU64(0),
-            devices: vec!["virtio-blk-pci".to_owned(), "virtconsole".to_owned()],
-        },
-        target: Target {
-            path: "/busybox".to_owned(),
-            binary_id: None,
-        },
-        actions: vec![Action::SpawnProcess {
-            action_id: "external-restored".to_owned(),
-            process_ref: "external-restored".to_owned(),
-            argv_hex: vec![
-                HexBytes::from(b"/busybox".to_vec()),
-                HexBytes::from(b"cat".to_vec()),
-                HexBytes::from(b"/tmp/vf-work/external-state".to_vec()),
-            ],
-            cwd: "/tmp/vf-work".to_owned(),
-        }],
-    };
-    scenario.refresh_scenario_id().unwrap();
-    let restored = run_episode(
-        second.backend_mut(),
-        &scenario,
-        &EpisodeConfig {
-            episode_id: "episode-0000000000000043".parse().unwrap(),
-            qemu_sha256: format!("sha256:{}", "4".repeat(64)).parse().unwrap(),
-            agent_sha256: format!("sha256:{}", "5".repeat(64)).parse().unwrap(),
-            wall_timeout: Duration::from_secs(30),
-            process_timeout: Duration::from_secs(5),
-            cancelled: Arc::new(AtomicBool::new(false)),
-        },
-    )
-    .unwrap();
-    assert_eq!(restored.vm_episodes, 1);
-    assert_eq!(restored.target_executions, 1);
-    assert_eq!(restored.result.outcome, StepOutcome::Completed);
-    assert_eq!(restored.result.steps[0].outcome, StepOutcome::Exited(0));
-    assert_eq!(
-        restored.result.steps[0].effects[0]
-            .data_hex
-            .as_ref()
-            .unwrap()
-            .as_bytes(),
-        b"before"
-    );
-    second.finish().unwrap();
-    assert!(!second_directory.exists());
+    for cycle in 0..cycles {
+        if cycle % 10 == 0 {
+            eprintln!("VF-05 restore/teardown cycle {cycle}/{cycles}");
+        }
+        let second_directory = output.0.join(format!("second-{cycle}"));
+        let mut second = QemuSystemVm::start(production_vm_config(
+            &output.0,
+            snapshot.clone(),
+            second_directory.clone(),
+            Some("external-state"),
+        ))
+        .unwrap();
+        let mut scenario = TestCase {
+            schema_version: "vulnFuzz/v2".to_owned(),
+            artifact: "test_case".to_owned(),
+            scenario_id: format!("sha256:{}", "0".repeat(64)).parse().unwrap(),
+            vm: VmConfig {
+                image_id: format!("sha256:{}", "1".repeat(64)).parse().unwrap(),
+                initial_snapshot_id: format!("sha256:{}", "2".repeat(64)).parse().unwrap(),
+                profile: "vf05-lifecycle-test".to_owned(),
+                machine: "pc-i440fx-9.2".to_owned(),
+                cpu: "qemu64".to_owned(),
+                memory_bytes: 512 * 1024 * 1024,
+                initial_clock_ns: HexU64(0),
+                devices: vec!["virtio-blk-pci".to_owned(), "virtconsole".to_owned()],
+            },
+            target: Target {
+                path: "/busybox".to_owned(),
+                binary_id: None,
+            },
+            actions: vec![Action::SpawnProcess {
+                action_id: "external-restored".to_owned(),
+                process_ref: "external-restored".to_owned(),
+                argv_hex: vec![
+                    HexBytes::from(b"/busybox".to_vec()),
+                    HexBytes::from(b"cat".to_vec()),
+                    HexBytes::from(b"/tmp/vf-work/external-state".to_vec()),
+                ],
+                cwd: "/tmp/vf-work".to_owned(),
+            }],
+        };
+        scenario.refresh_scenario_id().unwrap();
+        let restored = run_episode(
+            second.backend_mut(),
+            &scenario,
+            &EpisodeConfig {
+                episode_id: format!("episode-{:016}", 43 + cycle).parse().unwrap(),
+                qemu_sha256: format!("sha256:{}", "4".repeat(64)).parse().unwrap(),
+                agent_sha256: format!("sha256:{}", "5".repeat(64)).parse().unwrap(),
+                wall_timeout: Duration::from_secs(30),
+                process_timeout: Duration::from_secs(5),
+                cancelled: Arc::new(AtomicBool::new(false)),
+            },
+        )
+        .unwrap();
+        assert_eq!(restored.vm_episodes, 1);
+        assert_eq!(restored.target_executions, 1);
+        assert_eq!(restored.result.outcome, StepOutcome::Completed);
+        assert_eq!(restored.result.steps[0].outcome, StepOutcome::Exited(0));
+        assert_eq!(
+            restored.result.steps[0]
+                .effects
+                .iter()
+                .find(|effect| effect.kind == vulnFuzz::model::EffectKind::Stdout)
+                .unwrap()
+                .data_hex
+                .as_ref()
+                .unwrap()
+                .as_bytes(),
+            b"before"
+        );
+        second.finish().unwrap();
+        assert!(!second_directory.exists());
+    }
     assert_eq!(base_digest, Sha256::digest(fs::read(&base).unwrap()));
     assert_eq!(
         snapshot_digest,
@@ -1872,4 +1888,153 @@ fn qemu_control_fixtures_match_the_independent_behavioral_oracle() {
     );
     drop(client);
     vm.finish();
+}
+
+#[test]
+#[ignore = "requires pinned QEMU; run explicitly for VF-08 normalized snapshot acceptance"]
+fn qemu_snapshot_identity_survives_later_checkpoints_and_replay_tags() {
+    struct Cleanup(PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    let root =
+        PathBuf::from("target").join(format!("vf08-normalized-snapshot-{}", std::process::id()));
+    assert!(!root.exists());
+    let cleanup = Cleanup(root.clone());
+    let output = Command::new("python3")
+        .arg("experiments/determinism/snapshot_identity.py")
+        .arg("--qemu")
+        .arg("build/qemu/qemu-system-x86_64")
+        .arg("--qemu-img")
+        .arg("build/qemu/qemu-img")
+        .arg("--work-dir")
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["stable_after_later_checkpoint"], true);
+    assert_eq!(report["replay_checkpoint_with_new_tag"], true);
+    drop(cleanup);
+}
+
+#[test]
+#[ignore = "requires VF_TEST_KERNEL and QEMU; checks large virtual clock advances"]
+fn qemu_large_advance_clock_allows_a_following_spawn() {
+    let output = CoverageFixture::new("large-clock");
+    let run_directory = output.directory.join("run");
+    let mut config = output.config(run_directory.clone(), false);
+    config.rtc_base = "2033-05-17T03:33:20".to_owned();
+    config.io_timeout = Duration::from_secs(10);
+    let mut vm = QemuSystemVm::start(config).unwrap();
+    let mut scenario = TestCase {
+        schema_version: "vulnFuzz/v2".to_owned(),
+        artifact: TestCase::ARTIFACT.to_owned(),
+        scenario_id: format!("sha256:{}", "0".repeat(64)).parse().unwrap(),
+        vm: VmConfig {
+            image_id: format!("sha256:{}", "1".repeat(64)).parse().unwrap(),
+            initial_snapshot_id: format!("sha256:{}", "2".repeat(64)).parse().unwrap(),
+            profile: "large-clock-test".to_owned(),
+            machine: "pc-i440fx-9.2".to_owned(),
+            cpu: "qemu64".to_owned(),
+            memory_bytes: 512 * 1024 * 1024,
+            initial_clock_ns: HexU64(0),
+            devices: vec!["virtio-blk-pci".to_owned(), "virtconsole".to_owned()],
+        },
+        target: Target {
+            path: "/fixtures/time_bomb".to_owned(),
+            binary_id: None,
+        },
+        actions: vec![
+            Action::AdvanceClock {
+                action_id: "large-advance".to_owned(),
+                delta_ns: HexU64(24 * 60 * 60 * 1_000_000_000),
+            },
+            Action::SpawnProcess {
+                action_id: "spawn-after-advance".to_owned(),
+                process_ref: "main".to_owned(),
+                argv_hex: vec![HexBytes::from(b"/fixtures/time_bomb".to_vec())],
+                cwd: "/tmp/vf-work".to_owned(),
+            },
+        ],
+    };
+    scenario.refresh_scenario_id().unwrap();
+    let run = run_episode(
+        vm.backend_mut(),
+        &scenario,
+        &EpisodeConfig {
+            episode_id: episode(),
+            qemu_sha256: format!("sha256:{}", "4".repeat(64)).parse().unwrap(),
+            agent_sha256: format!("sha256:{}", "5".repeat(64)).parse().unwrap(),
+            wall_timeout: Duration::from_secs(120),
+            process_timeout: Duration::from_secs(30),
+            cancelled: Arc::new(AtomicBool::new(false)),
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        run.result.outcome,
+        StepOutcome::Completed,
+        "{:?}",
+        run.result
+    );
+    assert_eq!(run.result.steps[1].outcome, StepOutcome::Exited(0));
+    assert_eq!(
+        run.result.steps[1]
+            .effects
+            .iter()
+            .find(|effect| effect.kind == vulnFuzz::model::EffectKind::Stdout)
+            .unwrap()
+            .data_hex
+            .as_ref()
+            .unwrap()
+            .as_bytes(),
+        b"time-trigger-reached\n"
+    );
+    vm.finish().unwrap();
+    assert!(!run_directory.exists());
+
+    let excessive_output = CoverageFixture::new("excessive-clock");
+    let excessive_directory = excessive_output.directory.join("run");
+    let mut config = excessive_output.config(excessive_directory.clone(), false);
+    config.rtc_base = "2033-05-17T03:33:20".to_owned();
+    config.io_timeout = Duration::from_secs(10);
+    let mut vm = QemuSystemVm::start(config).unwrap();
+    let Action::AdvanceClock { delta_ns, .. } = &mut scenario.actions[0] else {
+        unreachable!()
+    };
+    *delta_ns = HexU64(14 * 365 * 24 * 60 * 60 * 1_000_000_000);
+    scenario.refresh_scenario_id().unwrap();
+    let excessive = run_episode(
+        vm.backend_mut(),
+        &scenario,
+        &EpisodeConfig {
+            episode_id: episode(),
+            qemu_sha256: format!("sha256:{}", "4".repeat(64)).parse().unwrap(),
+            agent_sha256: format!("sha256:{}", "5".repeat(64)).parse().unwrap(),
+            wall_timeout: Duration::from_secs(120),
+            process_timeout: Duration::from_secs(30),
+            cancelled: Arc::new(AtomicBool::new(false)),
+        },
+    )
+    .unwrap();
+    assert_eq!(excessive.result.outcome, StepOutcome::BackendError);
+    assert_eq!(excessive.result.steps[1].outcome, StepOutcome::NotStarted);
+    assert!(
+        excessive.result.errors[0]
+            .actual
+            .as_deref()
+            .unwrap()
+            .contains("365-day safety limit")
+    );
+    vm.finish().unwrap();
+    assert!(!excessive_directory.exists());
 }

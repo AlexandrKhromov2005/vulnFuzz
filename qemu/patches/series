@@ -1,1 +1,4 @@
 0001-linux-user-sched-attr-glibc-2.41.patch
+0002-vuln-fuzz-virtual-clock.patch
+0003-vuln-fuzz-export-vmstate.patch
+0004-vuln-fuzz-user-pie-base.patch

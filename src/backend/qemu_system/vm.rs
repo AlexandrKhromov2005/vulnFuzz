@@ -8,6 +8,7 @@ use std::{
     os::unix::net::UnixStream,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
+    sync::atomic::AtomicU64,
     thread,
     time::{Duration, Instant},
 };
@@ -19,6 +20,16 @@ use crate::agent::{AgentClient, QemuAgent, QemuAgentConfig, QemuAgentError};
 use super::QemuSystemBackend;
 
 const READY_MARKER: &[u8] = b"vf-agent-ready";
+static NEXT_CONTROL_DIRECTORY: AtomicU64 = AtomicU64::new(1);
+
+#[derive(Debug, Clone)]
+pub struct QemuSystemTraceConfig {
+    pub plugin: PathBuf,
+    pub output: PathBuf,
+    pub start: u64,
+    pub end: u64,
+    pub cr3: u64,
+}
 
 #[derive(Debug, Clone)]
 pub struct QemuSystemVmConfig {
@@ -31,6 +42,8 @@ pub struct QemuSystemVmConfig {
     pub restore_snapshot: Option<String>,
     pub coverage_plugin: Option<PathBuf>,
     pub coverage_output: Option<PathBuf>,
+    pub trace: Option<QemuSystemTraceConfig>,
+    pub diagnostics_output: Option<PathBuf>,
     pub machine: String,
     pub cpu: String,
     pub memory_mb: u64,
@@ -93,6 +106,7 @@ pub struct QemuSystemVm {
     config: QemuSystemVmConfig,
     child: Option<Child>,
     backend: Option<QemuSystemBackend>,
+    control_directory: PathBuf,
     disk_image: PathBuf,
     source_digest: [u8; 32],
     initramfs_digest: [u8; 32],
@@ -111,15 +125,22 @@ impl QemuSystemVm {
         }
         fs::create_dir(&config.work_directory)?;
         let disk_image = config.work_directory.join("overlay.qcow2");
+        let control_directory = std::env::temp_dir().join(format!(
+            "vfq-vm-{}-{}",
+            std::process::id(),
+            NEXT_CONTROL_DIRECTORY.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
         let mut vm = Self {
             config,
             child: None,
             backend: None,
+            control_directory,
             disk_image,
             source_digest,
             initramfs_digest,
             finished: false,
         };
+        fs::create_dir(&vm.control_directory)?;
         vm.prepare_image()?;
         vm.spawn()?;
         vm.connect()?;
@@ -155,6 +176,10 @@ impl QemuSystemVm {
                 .clone()
                 .unwrap_or_else(|| self.config.work_directory.join("coverage.bin")),
         )
+    }
+
+    pub fn trace_path(&self) -> Option<PathBuf> {
+        self.config.trace.as_ref().map(|trace| trace.output.clone())
     }
 
     pub fn export_disk_image(&mut self, destination: impl AsRef<Path>) -> QemuSystemVmResult<()> {
@@ -248,11 +273,11 @@ impl QemuSystemVm {
     }
 
     fn qemu_arguments(&self) -> QemuSystemVmResult<Vec<OsString>> {
-        let directory = path_text(&self.config.work_directory)?;
+        let directory = path_text(&self.control_directory)?;
         let disk_image = path_text(&self.disk_image)?;
         let agent_socket = format!("{directory}/agent.sock");
         let qmp_socket = format!("{directory}/qmp.sock");
-        let console_log = format!("{directory}/console.log");
+        let console_log = path_text(&self.config.work_directory.join("console.log"))?;
         let mut arguments = vec![
             "-no-user-config".into(),
             "-nodefaults".into(),
@@ -260,6 +285,8 @@ impl QemuSystemVm {
             format!("{},accel=tcg", self.config.machine).into(),
             "-cpu".into(),
             self.config.cpu.clone().into(),
+            "-icount".into(),
+            "shift=0,align=off".into(),
             "-smp".into(),
             "1".into(),
             "-m".into(),
@@ -269,7 +296,7 @@ impl QemuSystemVm {
             "-initrd".into(),
             self.config.initramfs.clone().into_os_string(),
             "-append".into(),
-            "console=ttyS0 rdinit=/init panic=-1 loglevel=3".into(),
+            "console=ttyS0 rdinit=/init panic=-1 loglevel=3 norandmaps".into(),
             "-display".into(),
             "none".into(),
             "-monitor".into(),
@@ -307,6 +334,18 @@ impl QemuSystemVm {
             )?;
             arguments.extend(["-plugin".into(), format!("{plugin},out={output}").into()]);
         }
+        if let Some(trace) = &self.config.trace {
+            let plugin = path_text(&trace.plugin)?;
+            let output = path_text(&trace.output)?;
+            arguments.extend([
+                "-plugin".into(),
+                format!(
+                    "{plugin},out={output},start={:#x},end={:#x},cr3={:#x}",
+                    trace.start, trace.end, trace.cr3
+                )
+                .into(),
+            ]);
+        }
         Ok(arguments)
     }
 
@@ -319,10 +358,14 @@ impl QemuSystemVm {
                 )
             })?;
         loop {
-            if fs::read(console_log).is_ok_and(|log| {
-                log.windows(READY_MARKER.len())
-                    .any(|window| window == READY_MARKER)
-            }) {
+            let restored_qmp = self.config.restore_snapshot.is_some()
+                && UnixStream::connect(self.control_directory.join("qmp.sock")).is_ok();
+            if restored_qmp
+                || fs::read(console_log).is_ok_and(|log| {
+                    log.windows(READY_MARKER.len())
+                        .any(|window| window == READY_MARKER)
+                })
+            {
                 return Ok(());
             }
             if let Some(status) = self.child.as_mut().expect("QEMU was spawned").try_wait()? {
@@ -347,9 +390,9 @@ impl QemuSystemVm {
     }
 
     fn connect(&mut self) -> QemuSystemVmResult<()> {
-        let qmp = UnixStream::connect(self.config.work_directory.join("qmp.sock"))?;
+        let qmp = UnixStream::connect(self.control_directory.join("qmp.sock"))?;
         let client = AgentClient::connect(
-            self.config.work_directory.join("agent.sock"),
+            self.control_directory.join("agent.sock"),
             self.config.io_timeout,
         )?;
         let agent = QemuAgent::from_client(
@@ -358,7 +401,17 @@ impl QemuSystemVm {
             self.config.agent.clone(),
             self.config.io_timeout,
         )?;
-        self.backend = Some(QemuSystemBackend::new(agent));
+        let snapshot_identity = super::SnapshotIdentityProvider::new(
+            self.disk_image.clone(),
+            self.config.qemu_img.clone(),
+            self.config.work_directory.join("snapshot-identity"),
+            self.config.restore_snapshot.clone(),
+            &self.config,
+        );
+        self.backend = Some(QemuSystemBackend::with_snapshot_identity(
+            agent,
+            snapshot_identity,
+        ));
         Ok(())
     }
 
@@ -421,7 +474,23 @@ impl QemuSystemVm {
         if let Err(error) = self.verify_inputs() {
             remember_error(&mut first_error, error);
         }
+        if let Some(output) = &self.config.diagnostics_output {
+            let input = self.config.work_directory.join("qemu.stderr");
+            if let Err(error) = fs::copy(input, output) {
+                remember_error(&mut first_error, QemuSystemVmError::Io(error));
+            }
+            let console = self.config.work_directory.join("console.log");
+            let console_output = output.with_extension("console.log");
+            if let Err(error) = fs::copy(console, console_output) {
+                remember_error(&mut first_error, QemuSystemVmError::Io(error));
+            }
+        }
         if let Err(error) = fs::remove_dir_all(&self.config.work_directory) {
+            remember_error(&mut first_error, QemuSystemVmError::Io(error));
+        }
+        if let Err(error) = fs::remove_dir_all(&self.control_directory)
+            && error.kind() != io::ErrorKind::NotFound
+        {
             remember_error(&mut first_error, QemuSystemVmError::Io(error));
         }
         self.child = None;
@@ -481,6 +550,18 @@ fn validate_config(config: &QemuSystemVmConfig) -> QemuSystemVmResult<()> {
     }
     if let Some(output) = &config.coverage_output {
         path_text(output)?;
+    }
+    if let Some(output) = &config.diagnostics_output {
+        path_text(output)?;
+    }
+    if let Some(trace) = &config.trace {
+        path_text(&trace.plugin)?;
+        path_text(&trace.output)?;
+        if trace.start >= trace.end || trace.end - trace.start > 64 * 1024 * 1024 {
+            return Err(QemuSystemVmError::InvalidConfiguration(
+                "system trace requires a nonempty window of at most 64 MiB".to_owned(),
+            ));
+        }
     }
     Ok(())
 }
@@ -548,6 +629,8 @@ mod tests {
                 restore_snapshot: None,
                 coverage_plugin: None,
                 coverage_output: None,
+                trace: None,
+                diagnostics_output: None,
                 machine: "pc".to_owned(),
                 cpu: "qemu64".to_owned(),
                 memory_mb: 128,
@@ -565,6 +648,7 @@ mod tests {
                 config,
                 child: Some(child),
                 backend: None,
+                control_directory: work.join("control"),
                 disk_image: work.join("overlay.qcow2"),
                 source_digest,
                 initramfs_digest,

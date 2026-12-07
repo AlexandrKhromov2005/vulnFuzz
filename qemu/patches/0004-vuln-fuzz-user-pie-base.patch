@@ -1,0 +1,53 @@
+From: vulnFuzz research backend
+Subject: [PATCH] linux-user: use deterministic PIE load base
+
+The vulnFuzz user backend configures a selective trace window before the
+process starts. Upstream uses the main ET_DYN load address only as an mmap
+hint, so the kernel can select a different address and invalidate that window.
+Use MAP_FIXED_NOREPLACE for the initial reservation of ET_EXEC and the main
+ET_DYN image with PT_INTERP. The interpreter retains upstream loading behavior.
+A conflicting PIE mapping now fails explicitly instead of silently moving it.
+---
+ linux-user/elfload.c | 11 +++++------
+ 1 file changed, 5 insertions(+), 6 deletions(-)
+
+diff --git a/linux-user/elfload.c b/linux-user/elfload.c
+index 471a384b22..0000000000 100644
+--- a/linux-user/elfload.c
++++ b/linux-user/elfload.c
+@@ -3318,16 +3318,14 @@ static void load_elf_image(const char *image_name, const ImageSource *src,
+     /*
+      * Reserve address space for all of this.
+      *
+-     * In the case of ET_EXEC, we supply MAP_FIXED_NOREPLACE so that we get
+-     * exactly the address range that is required.  Without reserved_va,
+-     * the guest address space is not isolated.  We have attempted to avoid
+-     * conflict with the host program itself via probe_guest_base, but using
+-     * MAP_FIXED_NOREPLACE instead of MAP_FIXED provides an extra check.
++     * Supply MAP_FIXED_NOREPLACE so that ET_EXEC and the main ET_DYN image
++     * get exactly the requested address range.  In particular, a deterministic
++     * PIE trace window must not be invalidated when the host kernel ignores an
++     * mmap hint.  A conflict is an explicit load failure, never a silent rebasing.
+      *
+-     * Otherwise this is ET_DYN, and we are searching for a location
+-     * that can hold the memory space required.  If the image is
+-     * pre-linked, LOAD_ADDR will be non-zero, and the kernel should
+-     * honor that address if it happens to be free.
++     * Without reserved_va, the guest address space is not isolated.  We have
++     * attempted to avoid conflict with the host program itself via
++     * probe_guest_base; MAP_FIXED_NOREPLACE provides an additional check.
+      *
+      * In both cases, we will overwrite pages in this range with mappings
+      * from the executable.
+@@ -3341,7 +3339,8 @@ static void load_elf_image(const char *image_name, const ImageSource *src,
+ 
+     load_addr = target_mmap(load_addr, align_size, PROT_NONE,
+                             MAP_PRIVATE | MAP_ANON | MAP_NORESERVE |
+-                            (ehdr->e_type == ET_EXEC ? MAP_FIXED_NOREPLACE : 0),
++                            ((ehdr->e_type == ET_EXEC || pinterp_name != NULL)
++                                 ? MAP_FIXED_NOREPLACE : 0),
+                             -1, 0);
+     if (load_addr == -1) {
+         goto exit_mmap;
+-- 
+2.51.0

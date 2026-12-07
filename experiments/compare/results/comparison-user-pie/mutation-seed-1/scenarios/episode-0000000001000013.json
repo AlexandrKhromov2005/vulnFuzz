@@ -1,0 +1,37 @@
+{
+  "schema_version": "vulnFuzz/v2",
+  "artifact": "test_case",
+  "scenario_id": "sha256:308fc67ea5604593ed4d3a9bfbc0b1cff9c3a2c545928971ff35dca367a66e65",
+  "vm": {
+    "image_id": "sha256:39e64fd8ee68aa44aead2be7af345b9b023bf2321845c597dd733ecd7b30384b",
+    "initial_snapshot_id": "sha256:8f08bc99386244f0636d4417a3e4493e9dffe65d78a381c79db44b1ddb92d9dc",
+    "profile": "qemu-user-fresh-process",
+    "machine": "none",
+    "cpu": "qemu64",
+    "memory_bytes": 134217728,
+    "initial_clock_ns": "0x0000000000000000",
+    "devices": []
+  },
+  "target": {
+    "path": "/home/alex/projects/vulnFuzz/target/vf19-fixtures/bin/pie/trigger",
+    "binary_id": "sha256:acd2bc0a0a618b89db4ae7dac02ef725134089bdda6a15538aafb4f96a10cfdb"
+  },
+  "actions": [
+    {
+      "kind": "spawn_process",
+      "action_id": "spawn",
+      "process_ref": "main",
+      "argv_hex": [
+        "2f686f6d652f616c65782f70726f6a656374732f76756c6e46757a7a2f7461726765742f766631392d66697874757265732f62696e2f7069652f74726967676572"
+      ],
+      "cwd": "/tmp/vf-work"
+    },
+    {
+      "kind": "write_stdin",
+      "action_id": "stdin",
+      "process_ref": "main",
+      "data_hex": "00000000f700000000",
+      "close_after": true
+    }
+  ]
+}

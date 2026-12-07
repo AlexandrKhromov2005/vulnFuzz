@@ -1,0 +1,171 @@
+{
+  "schema_version": "vulnFuzz/v2",
+  "artifact": "dse_attempt",
+  "dse_attempt_id": "dse-attempt-1",
+  "target": {
+    "dse_target_id": "dse-target-00000001",
+    "condition_elf_va": "0x00000000004011bf",
+    "desired_branch": "taken",
+    "block_id": {
+      "binary_id": "sha256:4b5979d0ff5cac82af038dbef0c201a61c91ad2816412815e763b4ea72e94d7c",
+      "start_elf_va": "0x00000000004011ff"
+    }
+  },
+  "source": {
+    "episode_id": "episode-0000000001000001",
+    "step_id": "step-0000000000000001",
+    "scenario_id": "sha256:d52edceb233135e2b3f30141c789e5aad57907dccd7b687274d58b4c1c2c1bcd",
+    "analysis_revision": "sha256:2dcd108d55a1c3fe27e288304f1f27ba607fac6fa0a03922e22d0ca829564808"
+  },
+  "sources": [
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 0,
+      "length": 1
+    },
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 1,
+      "length": 1
+    },
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 2,
+      "length": 1
+    },
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 3,
+      "length": 1
+    },
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 4,
+      "length": 1
+    },
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 5,
+      "length": 1
+    },
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 6,
+      "length": 1
+    },
+    {
+      "action_index": 1,
+      "field": "stdin",
+      "offset": 7,
+      "length": 1
+    }
+  ],
+  "limits": {
+    "max_trace_instructions": 50000,
+    "max_constraints": 2000,
+    "solver_timeout_ms": 5000
+  },
+  "unsupported_operations": [],
+  "solver": {
+    "name": "z3",
+    "version": "4.13.3",
+    "result": "sat",
+    "duration_ms": 23,
+    "model": {
+      "src_03ce22491542ffd3": "45",
+      "src_0a234b816944d8e4": "46",
+      "src_1b0734593197064a": "44",
+      "src_1ffc55a7ab7a7501": "53",
+      "src_467feba78f1732ef": "56",
+      "src_8c20cea20937e240": "ff",
+      "src_afee540a2f9ead69": "00",
+      "src_ced802fef8532020": "7f"
+    }
+  },
+  "context_patch": [
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 0,
+        "length": 1
+      },
+      "value_hex": "56"
+    },
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 1,
+        "length": 1
+      },
+      "value_hex": "46"
+    },
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 2,
+        "length": 1
+      },
+      "value_hex": "00"
+    },
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 3,
+        "length": 1
+      },
+      "value_hex": "44"
+    },
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 4,
+        "length": 1
+      },
+      "value_hex": "53"
+    },
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 5,
+        "length": 1
+      },
+      "value_hex": "45"
+    },
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 6,
+        "length": 1
+      },
+      "value_hex": "7f"
+    },
+    {
+      "source_id": {
+        "action_index": 1,
+        "field": "stdin",
+        "offset": 7,
+        "length": 1
+      },
+      "value_hex": "ff"
+    }
+  ],
+  "patched_scenario_id": "sha256:422fa032f9b8e3c1acb6c0399f7fa578564e6bc38e1ef0aca3c6a1071b3b6d51",
+  "validation_episode_id": "episode-0000000001000016",
+  "reached": true,
+  "stop_reason": "concrete_target_reached",
+  "errors": []
+}

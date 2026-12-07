@@ -16,7 +16,7 @@ pub const GUEST_WORKSPACE: &str = "/tmp/vf-work";
 pub struct ContractError(String);
 
 impl ContractError {
-    fn new(message: impl Into<String>) -> Self {
+    pub(crate) fn new(message: impl Into<String>) -> Self {
         Self(message.into())
     }
 }
@@ -107,6 +107,10 @@ impl HexBytes {
 
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    pub fn as_mut_bytes(&mut self) -> &mut Vec<u8> {
+        &mut self.0
     }
 }
 
@@ -474,6 +478,7 @@ impl TestCase {
     pub fn apply_context_patch(&self, patch: &[PatchOperation]) -> ContractResult<Self> {
         let mut patched = self.clone();
         let mut changed = BTreeSet::new();
+        let mut occupied = Vec::new();
         for operation in patch {
             operation.source_id.validate_against(self)?;
             if operation.value_hex.len()
@@ -487,6 +492,28 @@ impl TestCase {
             if !changed.insert(operation.source_id.clone()) {
                 return Err(ContractError::new("duplicate SourceId in ContextPatch"));
             }
+            let start = usize::try_from(operation.source_id.offset)
+                .map_err(|_| ContractError::new("SourceId offset exceeds host limits"))?;
+            let end = start
+                .checked_add(operation.value_hex.len())
+                .ok_or_else(|| ContractError::new("ContextPatch range overflow"))?;
+            if occupied
+                .iter()
+                .any(|(action_index, field, other_start, other_end)| {
+                    *action_index == operation.source_id.action_index
+                        && field == &operation.source_id.field
+                        && start < *other_end
+                        && *other_start < end
+                })
+            {
+                return Err(ContractError::new("overlapping SourceIds in ContextPatch"));
+            }
+            occupied.push((
+                operation.source_id.action_index,
+                operation.source_id.field.clone(),
+                start,
+                end,
+            ));
             let action = patched
                 .actions
                 .get_mut(operation.source_id.action_index)
@@ -500,7 +527,13 @@ impl TestCase {
                         ..
                     },
                     _,
-                ) => *data_hex = operation.value_hex.clone(),
+                ) => {
+                    let destination = data_hex.as_mut_bytes();
+                    let range = destination.get_mut(start..end).ok_or_else(|| {
+                        ContractError::new("ContextPatch range exceeds its action field")
+                    })?;
+                    range.copy_from_slice(operation.value_hex.as_bytes());
+                }
                 (Action::AdvanceClock { delta_ns, .. }, "clock_delta") => {
                     let bytes: [u8; 8] = operation
                         .value_hex
@@ -1652,12 +1685,21 @@ impl DseAttempt {
             }
         }
         let patched = scenario.apply_context_patch(&self.context_patch)?;
-        if self.patched_scenario_id.as_ref() != Some(&patched.scenario_id) {
-            return Err(ContractError::new(
-                "patched ScenarioId does not match ContextPatch",
-            ));
+        if self.solver.result == SolverResult::Sat {
+            if self.patched_scenario_id.as_ref() != Some(&patched.scenario_id) {
+                return Err(ContractError::new(
+                    "patched ScenarioId does not match ContextPatch",
+                ));
+            }
+            Ok(patched)
+        } else {
+            if !self.context_patch.is_empty() || self.patched_scenario_id.is_some() {
+                return Err(ContractError::new(
+                    "non-sat DSE result cannot contain a ContextPatch or patched scenario",
+                ));
+            }
+            Ok(scenario.clone())
         }
-        Ok(patched)
     }
 }
 

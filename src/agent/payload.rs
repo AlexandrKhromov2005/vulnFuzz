@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Action, HexBytes, HexU64, ProcessIdentity, Sha256};
+use crate::model::{Action, HexBytes, HexU64, ProcessIdentity, Sha256, SnapshotId};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -235,9 +235,16 @@ pub enum ActionOutput {
         bytes_written: usize,
         closed: bool,
     },
+    AdvanceClock {
+        action_id: String,
+        delta_ns: HexU64,
+        virtual_time_ns: HexU64,
+    },
     Checkpoint {
         action_id: String,
         label: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        snapshot_id: Option<SnapshotId>,
     },
 }
 

@@ -15,11 +15,36 @@
 //! ```
 
 pub mod agent;
+pub mod analysis;
 pub mod backend;
+pub mod campaign;
+pub mod cli;
+pub mod context_patch;
+pub mod corpus;
 pub mod coverage;
 pub mod disasm;
+pub mod discovery;
+pub mod dse;
+pub mod dynamic_cfg;
+pub mod effects;
 pub mod episode;
+pub mod fuzz;
 pub mod loader;
 pub mod mapping;
+pub mod minimize;
 pub mod model;
+pub mod path_predicate;
+pub mod probes;
+pub mod propagation;
+pub mod replay;
+pub mod report;
 pub mod runner;
+pub mod scenario;
+pub mod scenario_mutations;
+pub mod solver;
+pub mod state_graph;
+pub mod store;
+pub mod symbolic;
+pub mod system_pipeline;
+pub mod trace;
+pub mod user_pipeline;

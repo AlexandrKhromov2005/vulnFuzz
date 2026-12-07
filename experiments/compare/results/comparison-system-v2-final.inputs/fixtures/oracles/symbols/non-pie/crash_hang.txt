@@ -1,0 +1,28 @@
+_DYNAMIC d 403e08 
+_GLOBAL_OFFSET_TABLE_ d 403fe8 
+_IO_stdin_used R 402000 4
+__FRAME_END__ r 4020dc 
+__GNU_EH_FRAME_HDR r 402030 
+__TMC_END__ D 404038 
+__abi_tag r 402110 20
+__bss_start B 404040 
+__data_start D 404028 
+__do_global_dtors_aux t 4011e0 
+__do_global_dtors_aux_fini_array_entry d 403e00 
+__dso_handle D 404030 
+__frame_dummy_init_array_entry d 403df8 
+_dl_relocate_static_pie T 401160 5
+_edata D 404038 
+_end B 404050 
+_fini T 401258 
+_init T 401000 
+_start T 401130 26
+completed.0 b 404048 1
+crash_hang_crash T 401220 1e
+crash_hang_hang T 401240 17
+data_start W 404028 
+deregister_tm_clones t 401170 
+frame_dummy t 401210 
+main T 4010d0 5c
+register_tm_clones t 4011a0 
+stderr@GLIBC_2.2.5 B 404040 8

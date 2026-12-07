@@ -34,7 +34,13 @@ unsafe extern "C" {
     fn setgroups(size: usize, groups: *const u32) -> i32;
     fn setgid(gid: u32) -> i32;
     fn setuid(uid: u32) -> i32;
+    fn ptrace(request: u32, pid: u32, address: *mut u8, data: *mut u8) -> i64;
+    fn waitpid(pid: u32, status: *mut i32, options: i32) -> i32;
 }
+
+const PTRACE_TRACEME: u32 = 0;
+const PTRACE_DETACH: u32 = 17;
+const WUNTRACED: i32 = 2;
 
 #[derive(Debug, Clone)]
 pub struct AgentLimits {
@@ -261,6 +267,22 @@ impl Agent {
                 for (name, value) in &self.environment {
                     command.env(name, OsStr::from_bytes(value));
                 }
+                // SAFETY: ptrace is async-signal-safe and the parent detaches at the exec stop.
+                unsafe {
+                    command.pre_exec(|| {
+                        if ptrace(
+                            PTRACE_TRACEME,
+                            0,
+                            std::ptr::null_mut(),
+                            std::ptr::null_mut(),
+                        ) == 0
+                        {
+                            Ok(())
+                        } else {
+                            Err(io::Error::last_os_error())
+                        }
+                    });
+                }
                 if self.clear_target_groups {
                     let target_uid = self.target_uid;
                     let target_gid = self.target_gid;
@@ -288,6 +310,13 @@ impl Agent {
                         format!("cannot spawn argv[0]: {error}"),
                     )
                 })?;
+                if let Err(error) = wait_for_exec_stop(child.id()) {
+                    terminate_child(&mut child);
+                    return Err(AgentError::new(
+                        AgentErrorCode::SpawnError,
+                        format!("cannot synchronize spawned process: {error}"),
+                    ));
+                }
                 let identity = match read_process_identity(child.id()) {
                     Ok(identity) => identity,
                     Err(error) => {
@@ -338,7 +367,20 @@ impl Agent {
                     stderr,
                     stdin_open: true,
                 };
-                let observation = process.observation(process_ref)?;
+                if let Err(error) = detach_process(process.identity.pid) {
+                    terminate_child(&mut process.child);
+                    return Err(AgentError::new(
+                        AgentErrorCode::SpawnError,
+                        format!("cannot detach spawned process: {error}"),
+                    ));
+                }
+                let observation = match process.observation(process_ref) {
+                    Ok(observation) => observation,
+                    Err(error) => {
+                        terminate_child(&mut process.child);
+                        return Err(error);
+                    }
+                };
                 self.processes.insert(process_ref.clone(), process);
                 Ok(ActionOutput::SpawnProcess {
                     action_id: action_id.clone(),
@@ -354,12 +396,13 @@ impl Agent {
                 if data_hex.len() > self.limits.max_stdin_bytes {
                     return Err(contract_error("stdin payload exceeds the agent limit"));
                 }
-                self.write_stdin(process_ref, data_hex, *close_after)?;
+                let (bytes_written, closed) =
+                    self.write_stdin(process_ref, data_hex, *close_after)?;
                 Ok(ActionOutput::WriteStdin {
                     action_id: action_id.clone(),
                     process_ref: process_ref.clone(),
-                    bytes_written: data_hex.len(),
-                    closed: *close_after,
+                    bytes_written,
+                    closed,
                 })
             }
             WireAction::AdvanceClock { .. } => Err(AgentError::new(
@@ -436,7 +479,7 @@ impl Agent {
         process_ref: &str,
         data: &HexBytes,
         close_after: bool,
-    ) -> Result<(), AgentError> {
+    ) -> Result<(usize, bool), AgentError> {
         let timeout = self.limits.stdin_timeout;
         let process = self.process_mut(process_ref)?;
         if !process.stdin_open {
@@ -464,9 +507,16 @@ impl Agent {
         match receiver.recv_timeout(timeout) {
             Ok((result, returned_stdin)) => {
                 let _ = writer.join();
+                if matches!(&result, Err(error) if error.kind() == io::ErrorKind::BrokenPipe) {
+                    process.child.stdin = None;
+                    process.stdin_open = false;
+                    return Ok((0, true));
+                }
                 process.child.stdin = returned_stdin;
                 process.stdin_open = !close_after;
-                result.map_err(|error| io_error("cannot write process stdin", error))
+                result
+                    .map(|()| (data.len(), close_after))
+                    .map_err(|error| io_error("cannot write process stdin", error))
             }
             Err(RecvTimeoutError::Timeout) => {
                 process.stdin_open = false;
@@ -780,6 +830,51 @@ fn process_status(status: std::process::ExitStatus) -> ProcessStatus {
         ProcessStatus::Exited {
             code: status.code().unwrap_or(-1),
         }
+    }
+}
+
+fn wait_for_exec_stop(pid: u32) -> io::Result<()> {
+    loop {
+        let mut status = 0;
+        // SAFETY: status points to a valid integer and no pointers are retained by waitpid.
+        let result = unsafe { waitpid(pid, &mut status, WUNTRACED) };
+        if result == pid as i32 {
+            if status & 0xff == 0x7f {
+                return Ok(());
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("child did not stop at exec: status={status:#x}"),
+            ));
+        }
+        if result < 0 {
+            let error = io::Error::last_os_error();
+            if error.kind() == io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(error);
+        }
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("unexpected waitpid result {result}"),
+        ));
+    }
+}
+
+fn detach_process(pid: u32) -> io::Result<()> {
+    // SAFETY: null address/data select the default PTRACE_DETACH behavior for this PID.
+    if unsafe {
+        ptrace(
+            PTRACE_DETACH,
+            pid,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    } == 0
+    {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
     }
 }
 

@@ -1,0 +1,9 @@
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"campaign_created"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"episode_saved","episode_id":"episode-0000000000000001"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"episode_saved","episode_id":"episode-0000000000000003"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"episode_saved","episode_id":"episode-0000000000000004"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"episode_saved","episode_id":"episode-0000000000000005"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"dse_attempt_saved","episode_id":"episode-0000000000000003"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"finding_saved"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"episode_saved","episode_id":"episode-0000000000000006"}
+{"schema_version":"vulnFuzz/v2","artifact":"run_event","kind":"report_saved"}

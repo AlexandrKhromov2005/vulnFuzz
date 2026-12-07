@@ -40,7 +40,7 @@ chmod 0755 "$staging"
 trap 'rm -rf -- "$staging"' EXIT
 install -D -m 0755 -- "$agent" "$staging/agent"
 install -D -m 0755 -- "$busybox" "$staging/busybox"
-mkdir -p -- "$staging/proc" "$staging/sys" "$staging/dev" "$staging/tmp/vf-work"
+mkdir -p -- "$staging/proc" "$staging/sys" "$staging/dev" "$staging/tmp/vf-work/cwd"
 if [[ -n $fixture_dir ]]; then
     mkdir -p -- "$staging/fixtures"
     for fixture in "$fixture_dir"/*; do
@@ -65,6 +65,7 @@ $pid_max_setup
 /busybox mount -t sysfs sysfs /sys
 /busybox mount -t devtmpfs devtmpfs /dev
 /busybox mount -t tmpfs -o mode=1777 tmpfs /tmp/vf-work
+/busybox mkdir -p /tmp/vf-work/cwd
 /busybox chmod 0600 /dev/hvc0
 exec 3<> /dev/hvc0
 /busybox stty raw -echo <&3

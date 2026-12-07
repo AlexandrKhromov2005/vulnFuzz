@@ -1,0 +1,4 @@
+vulnFuzz trace: registers cr3=1 rax=1 rdi=1 rsi=1 rdx=1 cs=1
+vulnFuzz coverage: instruction read failed: pc=0x7ffff7d95730 size=4 len=4
+vulnFuzz trace: syscall_entries=195 stdin_entries=7 syscall_returns=6 stdin_returns=6 missing_returns=1 records=156 io_error=1
+vulnFuzz coverage: records=44852 overflow=0 register_error=0 instruction_error=1 output_error=0

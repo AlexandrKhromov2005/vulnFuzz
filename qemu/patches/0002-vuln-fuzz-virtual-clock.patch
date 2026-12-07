@@ -1,0 +1,201 @@
+diff --git a/accel/tcg/icount-common.c b/accel/tcg/icount-common.c
+index 30bf8500dc..2a565c39f8 100644
+--- a/accel/tcg/icount-common.c
++++ b/accel/tcg/icount-common.c
+@@ -152,6 +152,17 @@ int64_t icount_get(void)
+     return icount;
+ }
+ 
++void icount_set(int64_t new_time)
++{
++    seqlock_write_lock(&timers_state.vm_clock_seqlock,
++                       &timers_state.vm_clock_lock);
++    qatomic_set_i64(&timers_state.qemu_icount_bias,
++                    timers_state.qemu_icount_bias + new_time
++                        - icount_get_locked());
++    seqlock_write_unlock(&timers_state.vm_clock_seqlock,
++                         &timers_state.vm_clock_lock);
++}
++
+ int64_t icount_to_ns(int64_t icount)
+ {
+     return icount << qatomic_read(&timers_state.icount_time_shift);
+diff --git a/accel/tcg/tcg-accel-ops.c b/accel/tcg/tcg-accel-ops.c
+index 3c19e68a79..a1d513eecd 100644
+--- a/accel/tcg/tcg-accel-ops.c
++++ b/accel/tcg/tcg-accel-ops.c
+@@ -209,6 +209,7 @@ static void tcg_accel_ops_init(AccelOpsClass *ops)
+         if (icount_enabled()) {
+             ops->handle_interrupt = icount_handle_interrupt;
+             ops->get_virtual_clock = icount_get;
++            ops->set_virtual_clock = icount_set;
+             ops->get_elapsed_ticks = icount_get;
+         } else {
+             ops->handle_interrupt = tcg_handle_interrupt;
+diff --git a/hw/i386/monitor.c b/hw/i386/monitor.c
+index 1ebd3564bf..8d41a74783 100644
+--- a/hw/i386/monitor.c
++++ b/hw/i386/monitor.c
+@@ -27,6 +27,9 @@
+ #include "qapi/qmp/qdict.h"
+ #include "qapi/error.h"
+ #include "qapi/qapi-commands-misc-target.h"
++#include "qemu/main-loop.h"
++#include "qemu/timer.h"
++#include "sysemu/cpu-timers.h"
+ #include "hw/i386/x86.h"
+ #include "hw/rtc/mc146818rtc.h"
+ 
+@@ -44,3 +47,36 @@ void qmp_rtc_reset_reinjection(Error **errp)
+     assert(!x86ms->rtc);
+ #endif
+ }
++
++VirtualClockInfo *qmp_x_vuln_fuzz_advance_clock(uint64_t delta_ns, Error **errp)
++{
++    int64_t current;
++    int64_t target;
++    AioContext *aio_context = qemu_get_aio_context();
++
++    if (!icount_enabled()) {
++        error_setg(errp, "virtual clock advance requires TCG icount");
++        return NULL;
++    }
++    if (delta_ns > UINT64_C(365) * 24 * 60 * 60 * 1000000000) {
++        error_setg(errp,
++                   "virtual clock advance exceeds the 365-day safety limit");
++        return NULL;
++    }
++    current = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    if (delta_ns > INT64_MAX - current) {
++        error_setg(errp, "virtual clock advance overflows int64 nanoseconds");
++        return NULL;
++    }
++    target = current + delta_ns;
++    qemu_clock_warp_virtual_timers(target);
++    cpus_set_virtual_clock(target);
++    qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
++    timerlist_run_timers(aio_context->tlg.tl[QEMU_CLOCK_VIRTUAL]);
++    qemu_clock_notify(QEMU_CLOCK_VIRTUAL);
++    current = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++
++    VirtualClockInfo *info = g_new0(VirtualClockInfo, 1);
++    info->time_ns = current;
++    return info;
++}
+diff --git a/include/sysemu/cpu-timers.h b/include/sysemu/cpu-timers.h
+index 7bfa960fbd..904a14b6e6 100644
+--- a/include/sysemu/cpu-timers.h
++++ b/include/sysemu/cpu-timers.h
+@@ -48,6 +48,11 @@ int64_t icount_get_raw(void);
+ 
+ /* return the virtual CPU time in ns, based on the instruction counter. */
+ int64_t icount_get(void);
++/*
++ * Set the virtual CPU time, preserving the instruction counter bias in
++ * snapshots.
++ */
++void icount_set(int64_t new_time);
+ /*
+  * convert an instruction counter value to ns, based on the icount shift.
+  * This shift is set as a fixed value with the icount "shift" option
+diff --git a/qapi/misc-target.json b/qapi/misc-target.json
+index 8d70bd24d8..de20550714 100644
+--- a/qapi/misc-target.json
++++ b/qapi/misc-target.json
+@@ -19,6 +19,29 @@
+ { 'command': 'rtc-reset-reinjection',
+   'if': 'TARGET_I386' }
+ 
++##
++# @VirtualClockInfo:
++#
++# @time-ns: virtual clock value after a completed advance.
++##
++{ 'struct': 'VirtualClockInfo',
++  'data': { 'time-ns': 'uint64' },
++  'if': 'TARGET_I386' }
++
++##
++# @x-vuln-fuzz-advance-clock:
++#
++# @delta-ns: number of virtual nanoseconds to advance.
++#
++# Advance the icount virtual clock by @delta-ns, shifting pending virtual
++# timer deadlines by the same delta without executing intermediate ticks.
++# The delta is limited to 365 days. This command requires TCG icount.
++##
++{ 'command': 'x-vuln-fuzz-advance-clock',
++  'data': { 'delta-ns': 'uint64' },
++  'returns': 'VirtualClockInfo',
++  'if': 'TARGET_I386' }
++
+ ##
+ # @SevState:
+ #
+diff --git a/include/qemu/timer.h b/include/qemu/timer.h
+index cc167bd825..0246af984d 100644
+--- a/include/qemu/timer.h
++++ b/include/qemu/timer.h
+@@ -251,6 +251,9 @@ bool qemu_clock_run_all_timers(void);
+  */
+ int64_t qemu_clock_advance_virtual_time(int64_t target_ns);
+ 
++/* Warp virtual timer deadlines to target_ns, preserving relative delays. */
++void qemu_clock_warp_virtual_timers(int64_t target_ns);
++
+ /*
+  * QEMUTimerList
+  */
+diff --git a/util/qemu-timer.c b/util/qemu-timer.c
+index ffe9a3c5c1..24a4440fc5 100644
+--- a/util/qemu-timer.c
++++ b/util/qemu-timer.c
+@@ -671,6 +671,31 @@ bool qemu_clock_run_all_timers(void)
+     return progress;
+ }
+ 
++static void timerlist_warp_timers(QEMUTimerList *timer_list, int64_t current,
++                                      int64_t target)
++{
++    QEMUTimer *ts;
++
++    qemu_mutex_lock(&timer_list->active_timers_lock);
++    for (ts = timer_list->active_timers; ts; ts = ts->next) {
++        if (ts->expire_time < target) {
++            ts->expire_time = target - (current - ts->expire_time);
++        }
++    }
++    qemu_mutex_unlock(&timer_list->active_timers_lock);
++}
++
++void qemu_clock_warp_virtual_timers(int64_t target)
++{
++    AioContext *aio_context = qemu_get_aio_context();
++    int64_t current = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++
++    timerlist_warp_timers(main_loop_tlg.tl[QEMU_CLOCK_VIRTUAL],
++                          current, target);
++    timerlist_warp_timers(aio_context->tlg.tl[QEMU_CLOCK_VIRTUAL],
++                          current, target);
++}
++
+ int64_t qemu_clock_advance_virtual_time(int64_t dest)
+ {
+     int64_t clock = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+diff --git a/hw/timer/hpet.c b/hw/timer/hpet.c
+index 5399f1b2a3..6af05dc6b4 100644
+--- a/hw/timer/hpet.c
++++ b/hw/timer/hpet.c
+@@ -387,8 +387,8 @@ static void hpet_timer(void *opaque)
+     uint64_t cur_tick = hpet_get_ticks(t->state);
+ 
+     if (timer_is_periodic(t) && period != 0) {
+-        while (hpet_time_after(cur_tick, t->cmp64)) {
+-            t->cmp64 += period;
++        if (hpet_time_after(cur_tick, t->cmp64)) {
++            t->cmp64 += ((cur_tick - t->cmp64) / period + 1) * period;
+         }
+         if (t->config & HPET_TN_32BIT) {
+             t->cmp = (uint32_t)t->cmp64;
+         } else {

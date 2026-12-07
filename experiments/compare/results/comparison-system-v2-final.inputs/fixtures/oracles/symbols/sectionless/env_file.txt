@@ -1,0 +1,28 @@
+_DYNAMIC d 3d88 
+_GLOBAL_OFFSET_TABLE_ d 3f78 
+_IO_stdin_used R 2000 4
+__FRAME_END__ r 212c 
+__GNU_EH_FRAME_HDR r 207c 
+__TMC_END__ D 4010 
+__abi_tag r 2160 20
+__bss_start B 4010 
+__data_start D 4000 
+__do_global_dtors_aux t 12e0 
+__do_global_dtors_aux_fini_array_entry d 3d80 
+__dso_handle D 4008 
+__frame_dummy_init_array_entry d 3d78 
+_edata D 4010 
+_end B 4018 
+_fini T 14cc 
+_init T 1000 
+_start T 1240 26
+completed.0 b 4010 1
+contents.2 r 2070 9
+data_start W 4000 
+deregister_tm_clones t 1270 
+env_file_not_reached T 14b0 1b
+env_file_reached T 13f0 b5
+frame_dummy t 1320 
+main T 1160 d1
+register_tm_clones t 12a0 
+vf_read_exact.constprop.0 t 1330 b9

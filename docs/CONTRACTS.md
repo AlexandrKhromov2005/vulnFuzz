@@ -100,7 +100,7 @@ BSS и дырки между сегментами не имеют файловы
 | `set_env` | `name`, `value_hex`; применяется к последующим spawn в действии |
 | `spawn_process` | `process_ref`, `argv_hex[]`, `cwd`; argv[0] не выполняется через shell |
 | `write_stdin` | `process_ref`, `data_hex`, `close_after`; один активный процесс с этим ref |
-| `advance_clock` | `delta_ns: HexU64`; продвигает только виртуальные часы VM |
+| `advance_clock` | `delta_ns: HexU64`; продвигает только виртуальные часы VM; pinned-QEMU backend принимает до 365 дней за вызов |
 | `checkpoint` | `label`; создаёт snapshot и StateNode после завершения префикса |
 
 `set_env` не меняет host environment и уже запущенный процесс. Неизвестное действие, отсутствующий process_ref, выход за workspace и превышение лимитов — `ContractViolation`, а не пропуск действия.
@@ -182,7 +182,7 @@ AnalysisModel может расти между episodes. Проценты пок
 
 `SourceId = { action_index, field, offset, length }` однозначно адресует байты изменяемого поля Action. `offset` и `length` — integer bytes; `field` — каноническое имя, например `stdin`, `file:/tmp/vf-work/config`, `env:MODE`, `clock_delta`.
 
-Taint/source record дополнительно связывает SourceId с MappingId и диапазоном конкретного исполнения. Неизвестный SourceId, выход за длину поля и изменение неизменяемого VM config запрещены.
+Taint/source record дополнительно связывает SourceId с MappingId и диапазоном конкретного исполнения. System stdin источник доказывается syscall `read(0)` arguments, фактическим CR3 и user-mode return TB, а не совпадением содержимого; чужие CR3 игнорируются. Неизвестный SourceId, выход за длину поля и изменение неизменяемого VM config запрещены.
 
 ### 8.2. DseAttempt
 
@@ -196,9 +196,9 @@ Taint/source record дополнительно связывает SourceId с Ma
 - новый ScenarioId и concrete validation EpisodeId;
 - `reached`, stop reason и errors.
 
-`PatchOperation = { source_id, value_hex }`. Вся длина SourceId заменяется с учётом width/endian; патч не может менять другой префикс, snapshot или target.
+`PatchOperation = { source_id, value_hex }`. Заменяется ровно диапазон `offset..offset+length` с учётом width/endian; остальные байты поля сохраняются. Disjoint patches одного поля применяются независимо, overlapping SourceIds отклоняются. Патч не может менять другой префикс, snapshot или target.
 
-`unsat` относится только к построенной модели и допущениям. `sat` без наблюдения целевого BlockId не считается достижением. Каждый candidate проходит общий runner, бюджет и журнал.
+`unsat` относится только к построенной модели и допущениям. `sat` без наблюдения целевого BlockId в том же логическом StepId, который записан в DseSource, не считается достижением; coverage другого процесса или действия не засчитывается. Каждый candidate проходит общий runner, бюджет и журнал.
 
 MVP symbolic scope — исследуемый процесс. Библиотека/ядро/QEMU вне scope обрывают или ограничивают symbolic path с явной причиной, а не молча моделируются как точные.
 

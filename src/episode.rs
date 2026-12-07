@@ -7,7 +7,10 @@ use std::{
 
 use crate::{
     agent::{ActionOutput, ProcessObservation, ProcessWait},
-    model::{Action, Backend, EpisodeId, EpisodeResult, Sha256, StepId, StepOutcome},
+    model::{
+        Action, AnalysisRevision, Backend, EpisodeId, EpisodeResult, Sha256, SnapshotId, StateId,
+        StepId, StepOutcome, TestCase,
+    },
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,6 +94,34 @@ pub trait EpisodeBackend {
         action_index: usize,
         process_ref: &str,
     ) -> Result<ProcessObservation, EpisodeError>;
+
+    fn restore_checkpoint(
+        &mut self,
+        _episode_id: &EpisodeId,
+        _step_id: &StepId,
+        _label: &str,
+        _expected: &SnapshotId,
+    ) -> Result<(), EpisodeError> {
+        Err(EpisodeError::new(
+            EpisodeErrorKind::Unsupported,
+            "this backend cannot restore and verify replay checkpoints",
+        ))
+    }
+
+    fn restore_initial(&mut self, _scenario: &TestCase) -> Result<(), EpisodeError> {
+        Err(EpisodeError::new(
+            EpisodeErrorKind::Unsupported,
+            "this backend cannot restore and verify the initial scenario snapshot",
+        ))
+    }
+
+    fn begin_scenario(
+        &mut self,
+        _scenario: &TestCase,
+        _start_action: usize,
+    ) -> Result<(), EpisodeError> {
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -108,4 +139,27 @@ pub struct EpisodeRun {
     pub result: EpisodeResult,
     pub vm_episodes: u64,
     pub target_executions: u64,
+}
+
+pub(crate) struct ExecutionOptions {
+    pub start_action: usize,
+    pub end_action: usize,
+    pub analysis_revision: AnalysisRevision,
+    pub parent_state: StateId,
+    pub record_states: bool,
+}
+
+impl ExecutionOptions {
+    pub(crate) fn initial(scenario: &crate::model::TestCase, end_action: usize) -> Self {
+        Self {
+            start_action: 0,
+            end_action,
+            analysis_revision:
+                "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+                    .parse()
+                    .expect("fixed AnalysisRevision placeholder"),
+            parent_state: scenario.vm.initial_snapshot_id.clone(),
+            record_states: false,
+        }
+    }
 }
