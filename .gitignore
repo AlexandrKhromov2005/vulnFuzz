@@ -4,3 +4,19 @@
 /third_party/qemu/
 __pycache__/
 *.py[cod]
+
+# virus/ build artifacts
+/virus/*.o
+/virus/donor.elf
+/virus/blob.bin
+/virus/blob_desc.c
+/virus/virus
+/virus/target.vir
+
+# trojans/ build artifacts
+/trojans/*/*.o
+/trojans/*/*.sym
+/trojans/*/groundtruth.txt
+/trojans/ransomware/kcrypt
+/trojans/miner/hbench
+/trojans/worm/nshare
